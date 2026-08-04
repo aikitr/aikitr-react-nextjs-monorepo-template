@@ -33,7 +33,12 @@ type Updatable<TRow> = Partial<TRow>
 type Timestamps = 'id' | 'created_at' | 'updated_at'
 
 interface TableDefinition<TRow, TInsert, TUpdate> {
-  Row: TRow
+  // `Row` is intersected with `Record<string, unknown>` so the row type
+  // (declared as an `interface` to satisfy the lint rule) becomes assignable
+  // to Supabase's `GenericTable.Row` constraint under `@supabase/supabase-js`
+  // 2.x. Without this, `Database['public']` fails the `GenericSchema` check and
+  // every table operation collapses to `never`.
+  Row: TRow & Record<string, unknown>
   Insert: TInsert
   Update: TUpdate
   Relationships: []

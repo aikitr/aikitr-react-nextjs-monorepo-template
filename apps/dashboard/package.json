@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "aikitr": {
-    "serviceProviders": ["supabase", "mock"]
+    "serviceProviders": [
+      "supabase",
+      "mock"
+    ]
   },
   "scripts": {
     "dev": "next dev --port 3002",
@@ -24,27 +27,27 @@
     "@aikitr/types": "workspace:*",
     "@aikitr/ui": "workspace:*",
     "@aikitr/utils": "workspace:*",
-    "@tanstack/react-query": "^5.64.1",
-    "lucide-react": "^0.471.0",
-    "motion": "^11.18.0",
-    "next": "^15.1.6",
-    "next-intl": "^3.26.3",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "zustand": "^5.0.3"
+    "@tanstack/react-query": "catalog:",
+    "lucide-react": "catalog:",
+    "motion": "catalog:",
+    "next": "catalog:",
+    "next-intl": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@aikitr/eslint-config": "workspace:*",
     "@aikitr/tailwind-config": "workspace:*",
     "@aikitr/typescript-config": "workspace:*",
-    "@playwright/test": "^1.49.1",
-    "@tailwindcss/postcss": "^4.0.0",
-    "@types/node": "^22.10.5",
-    "@types/react": "^19.0.7",
-    "@types/react-dom": "^19.0.3",
-    "eslint": "^9.18.0",
-    "tailwindcss": "^4.0.0",
-    "typescript": "^5.7.3",
-    "vitest": "^2.1.8"
+    "@playwright/test": "catalog:",
+    "@tailwindcss/postcss": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

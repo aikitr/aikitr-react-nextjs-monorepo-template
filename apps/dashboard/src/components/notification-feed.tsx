@@ -127,7 +127,7 @@ export function NotificationFeed({ limit = 20 }: { limit?: number }) {
                 levelLabel={t(`level.${notification.level}`)}
                 markLabel={t('markRead')}
                 onMarkRead={() => markRead.mutate(notification.id)}
-                pending={markRead.isPending ? markRead.variables === notification.id : null}
+                pending={markRead.isPending ? markRead.variables === notification.id : false}
               />
             ))}
           </Stagger>

@@ -28,3 +28,48 @@ onlyBuiltDependencies:
 allowBuilds:
   esbuild: true
   sharp: true
+
+# Centralized versions for shared/core dependencies (planned 2026-08-04).
+# Any workspace package can pin a version with `catalog:`; bumping a value here
+# updates every package that uses it. Single-package deps stay declared locally.
+# P3 major migrations (next 16, next-intl 4, zod 4, motion 12, react-table 9,
+# lucide-react icon renames, etc.) are intentionally NOT bumped here yet.
+catalog:
+  react: ^19.2.8
+  react-dom: ^19.2.8
+  '@types/react': ^19.2.18
+  '@types/react-dom': ^19.2.4
+  '@types/node': ^22.20.1
+  typescript: ^5.9.3
+  eslint: ^9.39.5
+  vitest: ^3.2.7
+  next: ^15.1.6
+  next-intl: ^3.26.3
+  '@tanstack/react-query': ^5.101.4
+  '@tanstack/react-query-devtools': ^5.101.4
+  react-hook-form: ^7.84.0
+  zod: ^3.25.76
+  lucide-react: ^1.28.0
+  tailwindcss: ^4.3.3
+  '@tailwindcss/postcss': ^4.3.3
+  '@testing-library/react': ^16.3.2
+  '@playwright/test': ^1.62.1
+  jsdom: ^30.0.1
+  clsx: ^2.1.1
+  '@tanstack/react-table': ^8.20.6
+  motion: ^11.18.0
+  '@hookform/resolvers': ^5.7.1
+
+minimumReleaseAgeExclude:
+  - '@testing-library/user-event@14.6.3'
+  - '@typescript-eslint/eslint-plugin@8.66.0'
+  - '@typescript-eslint/parser@8.66.0'
+  - '@typescript-eslint/project-service@8.66.0'
+  - '@typescript-eslint/scope-manager@8.66.0'
+  - '@typescript-eslint/tsconfig-utils@8.66.0'
+  - '@typescript-eslint/type-utils@8.66.0'
+  - '@typescript-eslint/types@8.66.0'
+  - '@typescript-eslint/typescript-estree@8.66.0'
+  - '@typescript-eslint/utils@8.66.0'
+  - '@typescript-eslint/visitor-keys@8.66.0'
+  - typescript-eslint@8.66.0

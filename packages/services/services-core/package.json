@@ -18,7 +18,7 @@
     "@aikitr/types": "workspace:*"
   },
   "peerDependencies": {
-    "vitest": "^2.1.0"
+    "vitest": "catalog:"
   },
   "peerDependenciesMeta": {
     "vitest": {
@@ -28,8 +28,8 @@
   "devDependencies": {
     "@aikitr/eslint-config": "workspace:*",
     "@aikitr/typescript-config": "workspace:*",
-    "eslint": "^9.18.0",
-    "typescript": "^5.7.3",
-    "vitest": "^2.1.8"
+    "eslint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

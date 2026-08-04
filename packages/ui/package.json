@@ -52,35 +52,35 @@
     "@radix-ui/react-toolbar": "^1.1.19",
     "@radix-ui/react-tooltip": "^1.1.6",
     "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "lucide-react": "^0.471.0",
-    "motion": "^11.16.0"
+    "clsx": "catalog:",
+    "lucide-react": "catalog:",
+    "motion": "catalog:"
   },
   "peerDependencies": {
-    "@hookform/resolvers": "^3.10.0",
-    "@tanstack/react-table": "^8.20.6",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-hook-form": "^7.54.2",
-    "zod": "^3.24.1"
+    "@hookform/resolvers": "catalog:",
+    "@tanstack/react-table": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@aikitr/eslint-config": "workspace:*",
     "@aikitr/tailwind-config": "workspace:*",
     "@aikitr/typescript-config": "workspace:*",
-    "@hookform/resolvers": "^3.10.0",
-    "@tanstack/react-table": "^8.20.6",
-    "@testing-library/react": "^16.1.0",
-    "@testing-library/user-event": "^14.5.2",
-    "@types/react": "^19.0.7",
-    "@types/react-dom": "^19.0.3",
-    "eslint": "^9.18.0",
-    "jsdom": "^25.0.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "react-hook-form": "^7.54.2",
-    "typescript": "^5.7.3",
-    "vitest": "^2.1.8",
-    "zod": "^3.24.1"
+    "@hookform/resolvers": "catalog:",
+    "@tanstack/react-table": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "^14.6.3",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "eslint": "catalog:",
+    "jsdom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-hook-form": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "zod": "catalog:"
   }
 }

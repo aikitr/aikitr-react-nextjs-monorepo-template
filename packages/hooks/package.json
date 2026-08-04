@@ -21,20 +21,20 @@
     "@aikitr/utils": "workspace:*"
   },
   "peerDependencies": {
-    "@tanstack/react-query": "^5.62.0",
-    "react": "^19.0.0"
+    "@tanstack/react-query": "catalog:",
+    "react": "catalog:"
   },
   "devDependencies": {
     "@aikitr/eslint-config": "workspace:*",
     "@aikitr/typescript-config": "workspace:*",
-    "@tanstack/react-query": "^5.64.1",
-    "@testing-library/react": "^16.1.0",
-    "@types/react": "^19.0.7",
-    "eslint": "^9.18.0",
-    "jsdom": "^25.0.1",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0",
-    "typescript": "^5.7.3",
-    "vitest": "^2.1.8"
+    "@tanstack/react-query": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/react": "catalog:",
+    "eslint": "catalog:",
+    "jsdom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

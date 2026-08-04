@@ -10,11 +10,15 @@
  */
 
 /**
- * Row types are declared as `type` aliases (not `interface`) on purpose:
- * inline object types carry an implicit index signature, so they are
- * assignable to `Record<string, unknown>`. The Supabase `Database` generic's
- * `GenericTable.Row` requires exactly that, and a named `interface` would fail
- * the constraint and collapse every table operation to `never`.
+ * Row types are `interface`s (not `type` aliases) on purpose: the shared
+ * `@typescript-eslint/consistent-type-definitions` rule mandates `interface`
+ * for object type definitions. A plain `interface` is *not* directly
+ * assignable to `Record<string, unknown>`, which is what Supabase's
+ * `GenericTable.Row` constraint requires under `@supabase/supabase-js` 2.x.
+ * That assignability gap is closed one layer up, in `supabase-schema.ts`
+ * (`TableDefinition.Row` intersects the row with `Record<string, unknown>`),
+ * so the rows stay as `interface`s here and the Supabase client still infers
+ * concrete table types instead of collapsing to `never`.
  */
 export interface ProfileRow {
   id: string

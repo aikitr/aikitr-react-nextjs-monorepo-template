@@ -7,8 +7,10 @@
   "exports": {
     ".": "./index.mjs"
   },
-  "files": ["index.mjs"],
+  "files": [
+    "index.mjs"
+  ],
   "dependencies": {
-    "prettier-plugin-tailwindcss": "^0.6.9"
+    "prettier-plugin-tailwindcss": "^0.8.1"
   }
 }
