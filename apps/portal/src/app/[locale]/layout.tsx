@@ -1,4 +1,4 @@
-import { NextIntlClientProvider } from 'next-intl'
+import { NextIntlClientProvider, hasLocale } from 'next-intl'
 import { getMessages, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
@@ -30,7 +30,7 @@ export default async function LocaleLayout({
   params: Promise<{ locale: string }>
 }) {
   const { locale } = await params
-  if (!(routing.locales as readonly string[]).includes(locale)) notFound()
+  if (!hasLocale(routing.locales, locale)) notFound()
 
   // Required for static rendering of Server Components that read translations.
   setRequestLocale(locale)

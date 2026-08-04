@@ -16,7 +16,6 @@
     "sourceMap": true,
     "incremental": true,
 
-    /* --- strictness: non-negotiable --- */
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,

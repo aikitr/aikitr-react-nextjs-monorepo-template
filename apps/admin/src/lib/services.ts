@@ -44,8 +44,18 @@ function build(): ServiceProvider {
   })
 }
 
-/** Browser: one instance per tab, so the token store is not duplicated. */
+/**
+ * Client component entry point — must be SSR-safe.
+ *
+ * Called from a `'use client'` provider that Next.js still renders on the
+ * server for the initial HTML. On the server we build a fresh instance per
+ * request (no module-level singleton, so one user's session can't leak into
+ * another's render); in the browser we reuse the shared tab singleton.
+ */
 export function getClientServices(): ServiceProvider {
+  if (typeof window === 'undefined') {
+    return build()
+  }
   return getBrowserServices(build)
 }
 

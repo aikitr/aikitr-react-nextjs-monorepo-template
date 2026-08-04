@@ -18,13 +18,6 @@ const nextConfig: NextConfig = {
     '@aikitr/utils',
   ],
 
-  experimental: {
-    optimizePackageImports: ['@aikitr/ui', 'lucide-react'],
-  },
-
-  eslint: {
-    ignoreDuringBuilds: true,
-  },
 }
 
 export default withNextIntl(nextConfig)

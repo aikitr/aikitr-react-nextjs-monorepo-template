@@ -3,7 +3,7 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
 
 import { baseConfig } from './base.mjs'
-import { businessBoundaries } from './boundaries.mjs'
+import { businessBoundaries, businessBoundariesExempt } from './boundaries.mjs'
 
 /**
  * Config for React libraries (packages/ui, packages/hooks, packages/auth).
@@ -40,6 +40,7 @@ export const reactConfig = [
     },
   },
   businessBoundaries,
+  businessBoundariesExempt,
 ]
 
 export default reactConfig

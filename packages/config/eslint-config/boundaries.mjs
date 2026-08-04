@@ -77,13 +77,7 @@ export const FORBIDDEN_IN_BUSINESS_CODE = [
  */
 export const businessBoundaries = {
   name: 'aikitr/boundaries/business',
-  files: [
-    '**/*.ts',
-    '**/*.tsx',
-    '!services.ts',
-    '!services.tsx',
-    '!services.config.ts',
-  ],
+  files: ['**/*.ts', '**/*.tsx'],
   rules: {
     'no-restricted-imports': [
       'error',
@@ -91,6 +85,30 @@ export const businessBoundaries = {
         patterns: FORBIDDEN_IN_BUSINESS_CODE,
       },
     ],
+  },
+}
+
+/**
+ * The composition root (`src/lib/services.ts` and friends) is the *only* place
+ * allowed to name concrete providers, so the `no-restricted-imports` rule above
+ * is switched off for exactly those files.
+ *
+ * Why a separate config instead of a negated glob inside
+ * `businessBoundaries.files`: flat-config glob negation proved unreliable for
+ * the monorepo's nested app directories — a bare `!services.ts` only matches a
+ * root-level file, and a `!**\/`-style negation was also not consistently
+ * honoured, so the composition root kept getting flagged (contradicting the
+ * rule's own message). An explicit positive `files` glob that targets the known
+ * composition-root location is the reliable alternative. It must come *after*
+ * `businessBoundaries` in the array so its `off` wins.
+ *
+ * @type {import('eslint').Linter.Config}
+ */
+export const businessBoundariesExempt = {
+  name: 'aikitr/boundaries/business-exempt',
+  files: ['src/**/services.ts', 'src/**/services.tsx', 'src/**/services.config.ts'],
+  rules: {
+    'no-restricted-imports': 'off',
   },
 }
 

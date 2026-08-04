@@ -22,15 +22,6 @@ const nextConfig: NextConfig = {
     '@aikitr/utils',
   ],
 
-  experimental: {
-    // Tree-shake barrel imports from the design system.
-    optimizePackageImports: ['@aikitr/ui', 'lucide-react'],
-  },
-
-  eslint: {
-    // Linting runs as its own Turborepo task; don't pay for it twice.
-    ignoreDuringBuilds: true,
-  },
 }
 
 export default withNextIntl(nextConfig)

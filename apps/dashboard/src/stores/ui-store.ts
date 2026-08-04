@@ -2,7 +2,26 @@
 
 import * as React from 'react'
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { persist, createJSONStorage } from 'zustand/middleware'
+
+/**
+ * SSR-safe storage.
+ *
+ * zustand's `persist` defaults its storage to
+ * `createJSONStorage(() => window.localStorage)`. During a Next.js server
+ * prerender `window` is undefined, so that factory throws; `createJSONStorage`
+ * then returns `undefined` and the `persist` middleware bails out *before*
+ * attaching the `api.persist` API. The `useUiStoreHydrated` hook below relies
+ * on `useUiStore.persist.hasHydrated()/onFinishHydration()`, which therefore
+ * crashed every build with "Cannot read properties of undefined (reading
+ * 'hasHydrated')". Returning a noop storage on the server keeps the `.persist`
+ * API mounted everywhere while still writing to `localStorage` on the client.
+ */
+const noopStorage = {
+  getItem: () => null,
+  setItem: () => undefined,
+  removeItem: () => undefined,
+}
 
 /**
  * Client state — and *only* client state.
@@ -44,6 +63,9 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: 'aikitr.dashboard.ui',
+      storage: createJSONStorage(() =>
+        typeof window !== 'undefined' ? window.localStorage : noopStorage,
+      ),
       // Only persist preferences, never anything derived from the backend.
       partialize: (state) => ({ density: state.density, unreadOnly: state.unreadOnly }),
     },

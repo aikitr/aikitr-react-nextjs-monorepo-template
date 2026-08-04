@@ -4,6 +4,19 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["scripts/**/*.mjs", "*.config.ts", "*.config.mjs"],
-  "exclude": ["node_modules", "**/dist", "**/.next", "**/.turbo"]
+  "include": [
+    "scripts/**/*.mjs",
+    "*.config.ts",
+    "*.config.mjs",
+    "types/**/*.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "**/dist",
+    "**/.next",
+    "**/.turbo",
+    "**/coverage",
+    "**/playwright-report",
+    "**/test-results"
+  ]
 }
