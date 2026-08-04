@@ -1,16 +1,17 @@
 {
-  "name": "aikitr-monorepo",
+  "name": "aikitr-web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.13.0",
   "engines": {
     "node": ">=20.11.0",
-    "pnpm": ">=9"
+    "pnpm": ">=10"
   },
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
+    "dev:portal": "pnpm --filter @aikitr/portal dev",
     "lint": "turbo run lint",
     "lint:fix": "turbo run lint -- --fix",
     "typecheck": "turbo run typecheck",

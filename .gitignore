@@ -40,3 +40,6 @@ pnpm-debug.log*
 # scratch / quarantined artifacts (see docs/ARCHITECTURE.md "Boundary guard")
 .trash
 **/__leak.ts
+
+# local tooling state (WorkBuddy project memory, skills, etc.)
+.workbuddy/
