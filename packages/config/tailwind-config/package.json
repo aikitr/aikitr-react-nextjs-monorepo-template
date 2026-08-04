@@ -1,0 +1,15 @@
+{
+  "name": "@aikitr/tailwind-config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./theme.css": "./theme.css",
+    "./postcss": "./postcss.config.mjs"
+  },
+  "files": ["theme.css", "postcss.config.mjs"],
+  "dependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "tailwindcss": "^4.0.0"
+  }
+}

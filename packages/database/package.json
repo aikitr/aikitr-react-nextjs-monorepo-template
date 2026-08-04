@@ -1,0 +1,30 @@
+{
+  "name": "@aikitr/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schemas": "./src/schemas.ts",
+    "./mappers": "./src/mappers.ts",
+    "./rows": "./src/rows.ts",
+    "./supabase-schema": "./src/supabase-schema.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rimraf .turbo node_modules coverage"
+  },
+  "dependencies": {
+    "@aikitr/types": "workspace:*",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@aikitr/eslint-config": "workspace:*",
+    "@aikitr/typescript-config": "workspace:*",
+    "eslint": "^9.18.0",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

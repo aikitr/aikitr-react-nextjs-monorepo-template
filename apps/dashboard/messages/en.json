@@ -1,0 +1,63 @@
+{
+  "shell": {
+    "notifications": "Notifications",
+    "signIn": "Sign in",
+    "realtime": {
+      "live": "Live",
+      "polling": "Polling",
+      "liveHint": "The {provider} provider pushes updates — this view reflects changes as they happen.",
+      "pollingHint": "The {provider} provider does not support realtime, so this view refreshes every 30 seconds."
+    }
+  },
+  "overview": {
+    "title": "Overview",
+    "subtitle": "Every number below comes from the service contract, not from a provider-specific endpoint."
+  },
+  "metrics": {
+    "mode": {
+      "live": "pushed in realtime",
+      "polled": "refreshed on an interval"
+    },
+    "users": {
+      "label": "Users",
+      "hint": "Total accounts, {mode}."
+    },
+    "unread": {
+      "label": "Unread",
+      "hint": "Notifications awaiting attention, {mode}."
+    },
+    "notifications": {
+      "label": "Notifications",
+      "hint": "All notifications on record, {mode}."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "subtitle": "Delivered over Realtime, SSE or polling depending on the active provider.",
+    "unreadOnly": "Unread only",
+    "markRead": "Mark as read",
+    "empty": {
+      "title": "Nothing to read",
+      "description": "New notifications appear here automatically — no refresh required."
+    },
+    "level": {
+      "info": "Info",
+      "success": "Success",
+      "warning": "Warning",
+      "error": "Error"
+    }
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Running the mock provider? Use demo@aikitr.dev / demo-password.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "or": "or",
+    "continueWith": "Continue with {provider}",
+    "expired": {
+      "title": "Session expired",
+      "description": "You were signed out because the session ended. Sign in again to continue."
+    }
+  }
+}

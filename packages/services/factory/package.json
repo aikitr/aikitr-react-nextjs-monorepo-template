@@ -1,0 +1,51 @@
+{
+  "name": "@aikitr/services",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": ["./src/auto.ts"],
+  "exports": {
+    ".": "./src/index.ts",
+    "./auto": "./src/auto.ts",
+    "./react": "./src/react.tsx",
+    "./supabase": "./src/providers/supabase.ts",
+    "./selfhosted": "./src/providers/selfhosted.ts",
+    "./firebase": "./src/providers/firebase.ts",
+    "./mock": "./src/providers/mock.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rimraf .turbo node_modules coverage"
+  },
+  "dependencies": {
+    "@aikitr/services-core": "workspace:*",
+    "@aikitr/services-firebase": "workspace:*",
+    "@aikitr/services-mock": "workspace:*",
+    "@aikitr/services-selfhosted": "workspace:*",
+    "@aikitr/services-supabase": "workspace:*",
+    "@aikitr/types": "workspace:*",
+    "@aikitr/utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@aikitr/eslint-config": "workspace:*",
+    "@aikitr/typescript-config": "workspace:*",
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "^19.0.7",
+    "eslint": "^9.18.0",
+    "jsdom": "^25.0.1",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

@@ -1,0 +1,63 @@
+{
+  "nav": {
+    "home": "Home",
+    "users": "Users",
+    "profile": "Profile",
+    "account": "Account",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "home": {
+    "title": "One frontend. Any backend.",
+    "subtitle": "Every feature in this app talks to services.* — an interface, not an SDK. Swapping Supabase for a Spring Boot API is an environment variable, not a rewrite.",
+    "activeProvider": "Active provider",
+    "providerHint": "Detected from NEXT_PUBLIC_SERVICE_PROVIDER. Capabilities below come from the provider itself — the UI feature-detects instead of hard-coding backend names.",
+    "pillars": {
+      "adapter": {
+        "title": "Adapter pattern",
+        "body": "Components depend on ServiceProvider. Providers implement it. Neither knows the other's details."
+      },
+      "boundaries": {
+        "title": "Enforced boundaries",
+        "body": "ESLint blocks SDK imports in feature code; a dependency-graph script blocks them in package.json."
+      },
+      "swap": {
+        "title": "Swap without a rewrite",
+        "body": "One composition root wires the provider. Nothing above it changes when the backend does."
+      }
+    }
+  },
+  "auth": {
+    "signInTitle": "Sign in",
+    "signInSubtitle": "Use your email and password to continue.",
+    "email": "Email",
+    "password": "Password",
+    "signIn": "Sign in",
+    "mockHint": "Running the mock provider? Try demo@aikitr.dev / demo-password."
+  },
+  "users": {
+    "title": "Users",
+    "description": "Server-side pagination and search, routed through services.user.list().",
+    "searchPlaceholder": "Search by name or email",
+    "empty": "No users found",
+    "emptyHint": "Try a different search term.",
+    "yes": "Yes",
+    "no": "No",
+    "columns": {
+      "user": "User",
+      "status": "Status",
+      "verified": "Verified"
+    }
+  },
+  "profile": {
+    "title": "Your profile",
+    "description": "Changes are written through services.user.updateProfile().",
+    "displayName": "Display name",
+    "jobTitle": "Job title",
+    "company": "Company",
+    "bio": "Bio",
+    "bioHint": "A short description shown on your public profile.",
+    "save": "Save changes",
+    "saved": "Saved"
+  }
+}

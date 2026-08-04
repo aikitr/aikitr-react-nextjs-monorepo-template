@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+@import '@aikitr/tailwind-config/theme.css';
+
+/**
+ * Tailwind v4 scans the importing project by default; workspace packages live
+ * outside it. `@source` tells the compiler to also look inside the design
+ * system, otherwise every class used only in @aikitr/ui gets purged.
+ */
+@source '../../../../packages/ui/src/**/*.{ts,tsx}';

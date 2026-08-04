@@ -1,0 +1,52 @@
+{
+  "name": "@aikitr/admin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "aikitr": {
+    "serviceProviders": ["selfhosted", "mock"]
+  },
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "build": "next build",
+    "start": "next start --port 3001",
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "test:e2e": "playwright test",
+    "clean": "rimraf .next .turbo node_modules"
+  },
+  "dependencies": {
+    "@aikitr/auth": "workspace:*",
+    "@aikitr/hooks": "workspace:*",
+    "@aikitr/services": "workspace:*",
+    "@aikitr/services-core": "workspace:*",
+    "@aikitr/types": "workspace:*",
+    "@aikitr/ui": "workspace:*",
+    "@aikitr/utils": "workspace:*",
+    "@hookform/resolvers": "^3.10.0",
+    "@tanstack/react-query": "^5.64.1",
+    "@tanstack/react-table": "^8.20.6",
+    "lucide-react": "^0.471.0",
+    "next": "^15.1.6",
+    "next-intl": "^3.26.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-hook-form": "^7.54.2",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@aikitr/eslint-config": "workspace:*",
+    "@aikitr/tailwind-config": "workspace:*",
+    "@aikitr/typescript-config": "workspace:*",
+    "@playwright/test": "^1.49.1",
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.7",
+    "@types/react-dom": "^19.0.3",
+    "eslint": "^9.18.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

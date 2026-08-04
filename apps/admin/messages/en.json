@@ -1,0 +1,105 @@
+{
+  "shell": {
+    "internal": "internal",
+    "primaryNav": "Primary",
+    "signIn": "Sign in",
+    "signOut": "Sign out"
+  },
+  "nav": {
+    "overview": "Overview",
+    "users": "Users",
+    "access": "Access"
+  },
+  "overview": {
+    "title": "Overview",
+    "subtitle": "What the currently configured backend can and cannot do.",
+    "yes": "Yes",
+    "no": "No",
+    "degraded": {
+      "title": "Realtime is not available on this provider",
+      "description": "Notification streams fall back to polling. The UI is unchanged — `useNotificationStream` simply becomes a no-op and React Query refetches on an interval instead."
+    },
+    "provider": {
+      "title": "Service provider",
+      "description": "Selected by NEXT_PUBLIC_SERVICE_PROVIDER and wired in src/lib/services.ts.",
+      "active": "Active provider",
+      "oauth": "OAuth providers",
+      "rls": "Row-level security",
+      "none": "none"
+    },
+    "capabilities": {
+      "title": "Capabilities",
+      "description": "Feature-detected at runtime. Pages branch on these instead of on the provider name."
+    }
+  },
+  "capabilities": {
+    "realtime": "Realtime subscriptions",
+    "fileUpload": "File upload",
+    "signedUrls": "Signed URLs",
+    "multiTenancy": "Multi-tenancy",
+    "hostedBillingPortal": "Hosted billing portal",
+    "rowLevelSecurity": "Row-level security",
+    "supported": "supported",
+    "unsupported": "not supported"
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Every row comes from services.user.list() — the same call the portal makes against Supabase.",
+    "searchPlaceholder": "Search by name or email",
+    "forbidden": "Your role does not include user:read.",
+    "columns": {
+      "name": "User",
+      "status": "Status",
+      "created": "Created"
+    },
+    "status": {
+      "active": "Active",
+      "invited": "Invited",
+      "suspended": "Suspended",
+      "deleted": "Deleted"
+    },
+    "actions": {
+      "create": "New user",
+      "delete": "Delete user"
+    },
+    "empty": {
+      "title": "No users match",
+      "description": "Try a broader search, or invite someone."
+    },
+    "deleteDialog": {
+      "title": "Delete this user?",
+      "description": "{name} will lose access immediately. Providers that support soft deletes keep the record recoverable."
+    },
+    "create": {
+      "title": "Invite a user",
+      "description": "The backend owns uniqueness and seat limits; anything it rejects lands back on the matching field.",
+      "email": "Email",
+      "displayName": "Display name",
+      "sendInvitation": "Send an invitation email",
+      "sendInvitationHint": "Uncheck to create the account silently and set a password out of band.",
+      "cancel": "Cancel",
+      "submit": "Create user"
+    }
+  },
+  "access": {
+    "title": "Access control",
+    "subtitle": "The client-side permission matrix used to decide which affordances to render.",
+    "matrix": "Role / resource matrix",
+    "resource": "Resource",
+    "yourRole": "You are {role}",
+    "noRole": "No role resolved",
+    "full": "full",
+    "none": "no access",
+    "notice": {
+      "title": "This table is UX, not security",
+      "description": "Every rule here is re-evaluated by the backend — Postgres RLS on Supabase, @PreAuthorize on Spring. Editing it in devtools reveals buttons; it does not grant access."
+    }
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Operator access to the Aikitr back-office.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in"
+  }
+}

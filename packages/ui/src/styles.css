@@ -1,0 +1,14 @@
+/*
+ * The stylesheet every app imports.
+ *
+ * Tailwind v4 is CSS-first — no `tailwind.config.js`, no `content` globs to
+ * keep in sync. `@source` tells the compiler where to scan for class names,
+ * which is the one thing it cannot infer inside a monorepo: an app's build
+ * would otherwise never see the classes used by this package and would purge
+ * every one of them.
+ */
+
+@import 'tailwindcss';
+@import '@aikitr/tailwind-config/theme.css';
+
+@source '../src/**/*.{ts,tsx}';

@@ -1,0 +1,27 @@
+{
+  "name": "@aikitr/services-mock",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rimraf .turbo node_modules coverage"
+  },
+  "dependencies": {
+    "@aikitr/services-core": "workspace:*",
+    "@aikitr/types": "workspace:*",
+    "@aikitr/utils": "workspace:*"
+  },
+  "devDependencies": {
+    "@aikitr/eslint-config": "workspace:*",
+    "@aikitr/typescript-config": "workspace:*",
+    "eslint": "^9.18.0",
+    "typescript": "^5.7.3",
+    "vitest": "^2.1.8"
+  }
+}

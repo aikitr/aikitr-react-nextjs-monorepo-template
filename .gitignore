@@ -1,0 +1,42 @@
+# dependencies
+node_modules
+.pnpm-store
+
+# build output
+dist
+build
+.next
+out
+*.tsbuildinfo
+
+# turbo
+.turbo
+
+# test
+coverage
+playwright-report
+test-results
+.playwright
+
+# env
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# editor / os
+.idea
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# scratch / quarantined artifacts (see docs/ARCHITECTURE.md "Boundary guard")
+.trash
+**/__leak.ts

@@ -1,0 +1,30 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+  - 'packages/config/*'
+  - 'packages/services/*'
+
+# pnpm 10+ reads these from the workspace file, not from package.json.
+# React 19 is still ahead of some libraries' declared peer ranges; this stops
+# the install from failing on warnings we have already vetted.
+peerDependencyRules:
+  allowedVersions:
+    react: '19'
+    react-dom: '19'
+    '@types/react': '19'
+
+# Post-install scripts are opt-in since pnpm 10 — an unreviewed `postinstall` is
+# the single most common supply-chain delivery mechanism. Both entries below are
+# deliberate:
+#   esbuild — vitest's bundler; the script only verifies the platform binary.
+#   sharp   — Next.js image optimisation; downloads a prebuilt libvips.
+# Anything else that asks for build permission should be reviewed, not waved
+# through. `onlyBuiltDependencies` is the pnpm 10 spelling, `allowBuilds` the
+# pnpm 11 one; keeping both means the repo behaves the same on either.
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+
+allowBuilds:
+  esbuild: true
+  sharp: true
