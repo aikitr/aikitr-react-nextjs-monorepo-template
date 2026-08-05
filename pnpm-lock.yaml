@@ -426,15 +426,18 @@ importers:
       '@aikitr/services':
         specifier: workspace:*
         version: link:../services/factory
-      '@aikitr/services-core':
-        specifier: workspace:*
-        version: link:../services/services-core
       '@aikitr/types':
         specifier: workspace:*
         version: link:../types
       '@aikitr/utils':
         specifier: workspace:*
         version: link:../utils
+      '@tanstack/react-query':
+        specifier: 'catalog:'
+        version: 5.101.4(react@19.2.8)
+      next:
+        specifier: 'catalog:'
+        version: 16.3.0(@playwright/test@1.62.1)(@types/node@22.20.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
     devDependencies:
       '@aikitr/eslint-config':
         specifier: workspace:*
@@ -525,6 +528,24 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 3.25.76
+    devDependencies:
+      '@aikitr/eslint-config':
+        specifier: workspace:*
+        version: link:../config/eslint-config
+      '@aikitr/typescript-config':
+        specifier: workspace:*
+        version: link:../config/typescript-config
+      eslint:
+        specifier: 'catalog:'
+        version: 9.39.5(jiti@2.7.0)
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      vitest:
+        specifier: 'catalog:'
+        version: 3.2.7(@types/node@22.20.1)(jiti@2.7.0)(jsdom@30.0.1)(lightningcss@1.32.0)
+
+  packages/errors:
     devDependencies:
       '@aikitr/eslint-config':
         specifier: workspace:*
@@ -648,6 +669,9 @@ importers:
 
   packages/services/services-core:
     dependencies:
+      '@aikitr/errors':
+        specifier: workspace:*
+        version: link:../../errors
       '@aikitr/types':
         specifier: workspace:*
         version: link:../../types
@@ -803,9 +827,9 @@ importers:
 
   packages/ui:
     dependencies:
-      '@aikitr/services-core':
+      '@aikitr/errors':
         specifier: workspace:*
-        version: link:../services/services-core
+        version: link:../errors
       '@aikitr/types':
         specifier: workspace:*
         version: link:../types

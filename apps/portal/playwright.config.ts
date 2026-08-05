@@ -13,7 +13,7 @@ const baseURL = process.env['E2E_BASE_URL'] ?? `http://127.0.0.1:${PORT}`
  * non-deterministic and slow.
  *
  * Provider-specific behaviour is covered one layer down, by the shared
- * contract suite in `packages/services/*​/src/__tests__/contract.test.ts`.
+ * contract suite in `packages/services/* /src/__tests__/contract.test.ts`.
  */
 export default defineConfig({
   testDir: './e2e',

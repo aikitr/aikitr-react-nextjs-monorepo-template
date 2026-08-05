@@ -11,7 +11,7 @@
  */
 
 import type { ProviderCapabilities, ServiceProvider } from '@aikitr/services-core'
-import type { Plan } from '@aikitr/types'
+import type { Plan, UserProfile } from '@aikitr/types'
 
 import { createSupabaseAuthService } from './auth'
 import { createSupabaseClient, SUPABASE_PROVIDER_NAME, type SupabaseProviderConfig } from './client'
@@ -64,7 +64,9 @@ export interface SupabaseServicesConfig extends SupabaseProviderConfig {
   plans?: Plan[]
 }
 
-export function createSupabaseServices(config: SupabaseServicesConfig): ServiceProvider {
+export function createSupabaseServices(
+  config: SupabaseServicesConfig
+): ServiceProvider<UserProfile> {
   const client = createSupabaseClient(config)
 
   return {

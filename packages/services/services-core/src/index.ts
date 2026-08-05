@@ -12,6 +12,7 @@
 export * from './errors'
 export * from './context'
 export * from './provider'
+export type { AppUser, AppUserRegistry, IdentifiableUser } from './app-user'
 
 export type { AuthService, OAuthRedirect, RegisterResult } from './auth/auth.service'
 export type { UserService } from './user/user.service'

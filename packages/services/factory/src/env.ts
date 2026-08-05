@@ -1,7 +1,7 @@
 import { SERVICE_PROVIDER_NAMES, type ServiceProviderName } from '@aikitr/services-core'
 import type { EnvSource } from '@aikitr/utils'
 
-import type { PartialProviderConfigMap } from './config'
+import type { ProviderConfigMap } from './config'
 
 /**
  * Reading configuration from the environment — with one large caveat.
@@ -69,6 +69,39 @@ export function resolveProviderName(options: ResolveProviderNameOptions = {}): S
   return options.fallback ?? 'mock'
 }
 
+/**
+ * Fail fast when the environment asks for a backend this app cannot serve.
+ *
+ * An app that pins its provider (`createServices({ provider: 'selfhosted' })`)
+ * ignores `SERVICE_PROVIDER` by construction — only one adapter is compiled
+ * into the bundle, so there is nothing to switch to. Ignoring it *silently* is
+ * the footgun: someone copies `NEXT_PUBLIC_SERVICE_PROVIDER=supabase` into the
+ * admin deployment, sees no error, and concludes the swap took effect while
+ * the app keeps talking to Spring.
+ *
+ * Call this from the composition root. Absent or matching values are fine; a
+ * mismatch throws at boot, which is the cheapest possible place to find out.
+ */
+export function assertPinnedProvider(
+  pinned: ServiceProviderName,
+  options: { env?: EnvSource; keys?: readonly string[] } = {}
+): void {
+  const env = options.env ?? (process.env as EnvSource)
+  const keys = options.keys ?? PROVIDER_ENV_KEYS
+
+  for (const key of keys) {
+    const raw = env[key]?.trim()
+    if (raw === undefined || raw === '') continue
+    if (raw === pinned) return
+
+    throw new Error(
+      `"${key}" is set to "${raw}", but this app is pinned to the "${pinned}" provider ` +
+        `and does not bundle any other adapter. Either remove the variable or deploy the ` +
+        `app whose composition root wires "${raw}".`
+    )
+  }
+}
+
 function required(env: EnvSource, key: string): string {
   const value = env[key]?.trim()
   if (value === undefined || value === '') {
@@ -81,7 +114,7 @@ function required(env: EnvSource, key: string): string {
 }
 
 /** Build a Supabase config from conventional env keys. */
-export function supabaseConfigFromEnv(env: EnvSource): PartialProviderConfigMap['supabase'] {
+export function supabaseConfigFromEnv(env: EnvSource): ProviderConfigMap['supabase'] {
   return {
     url: required(env, 'NEXT_PUBLIC_SUPABASE_URL'),
     anonKey: required(env, 'NEXT_PUBLIC_SUPABASE_ANON_KEY'),
@@ -93,7 +126,7 @@ export function supabaseConfigFromEnv(env: EnvSource): PartialProviderConfigMap[
 }
 
 /** Build a self-hosted (Spring Cloud) config from conventional env keys. */
-export function selfhostedConfigFromEnv(env: EnvSource): PartialProviderConfigMap['selfhosted'] {
+export function selfhostedConfigFromEnv(env: EnvSource): ProviderConfigMap['selfhosted'] {
   return {
     baseUrl: required(env, 'NEXT_PUBLIC_API_BASE_URL'),
     ...(env['NEXT_PUBLIC_API_TIMEOUT_MS']
@@ -111,7 +144,7 @@ export function selfhostedConfigFromEnv(env: EnvSource): PartialProviderConfigMa
  * otherwise the fallback path only ever gets exercised on one backend, which
  * is how it rots.
  */
-export function mockConfigFromEnv(env: EnvSource): PartialProviderConfigMap['mock'] {
+export function mockConfigFromEnv(env: EnvSource): ProviderConfigMap['mock'] {
   return {
     ...(env['NEXT_PUBLIC_DISABLE_REALTIME'] === 'true' ? { disableRealtime: true } : {}),
     ...(env['NEXT_PUBLIC_MOCK_LATENCY_MS']
@@ -121,7 +154,7 @@ export function mockConfigFromEnv(env: EnvSource): PartialProviderConfigMap['moc
 }
 
 /** Build a Firebase config from conventional env keys. */
-export function firebaseConfigFromEnv(env: EnvSource): PartialProviderConfigMap['firebase'] {
+export function firebaseConfigFromEnv(env: EnvSource): ProviderConfigMap['firebase'] {
   return {
     apiKey: env['NEXT_PUBLIC_FIREBASE_API_KEY'] ?? '',
     authDomain: env['NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN'] ?? '',
@@ -140,7 +173,7 @@ export function firebaseConfigFromEnv(env: EnvSource): PartialProviderConfigMap[
 export function providerConfigFromEnv(
   provider: ServiceProviderName,
   env: EnvSource
-): PartialProviderConfigMap {
+): Partial<ProviderConfigMap> {
   switch (provider) {
     case 'supabase':
       return { supabase: supabaseConfigFromEnv(env) }

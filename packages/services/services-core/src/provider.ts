@@ -1,5 +1,6 @@
 import type { OAuthProviderId, UUID } from '@aikitr/types'
 
+import type { AppUser } from './app-user'
 import type { AuthService } from './auth/auth.service'
 import type { NotificationService } from './notification/notification.service'
 import type { PaymentService } from './payment/payment.service'
@@ -46,13 +47,18 @@ export interface BaseProviderConfig {
  * The object business code holds.
  *
  * `services.user.getProfile()` — no knowledge of what is behind it.
+ *
+ * `TUser` is the **backend-native** user shape. Provider packages pin it to
+ * their own type (`ServiceProvider<UserDTO>`); shared layers leave it to the
+ * default, which resolves to whatever the consuming app registered via
+ * `AppUserRegistry`. See `app-user.ts`.
  */
-export interface ServiceProvider {
+export interface ServiceProvider<TUser = AppUser> {
   readonly name: ServiceProviderName
   readonly capabilities: ProviderCapabilities
 
-  readonly auth: AuthService
-  readonly user: UserService
+  readonly auth: AuthService<TUser>
+  readonly user: UserService<TUser>
   readonly tenant: TenantService
   readonly storage: StorageService
   readonly notification: NotificationService
@@ -63,12 +69,13 @@ export interface ServiceProvider {
 }
 
 /** Public alias — reads better at call sites than `ServiceProvider`. */
-export type Services = ServiceProvider
+export type Services<TUser = AppUser> = ServiceProvider<TUser>
 
 /** Every provider package exports a function of this shape. */
-export type ServiceProviderFactory<TConfig extends BaseProviderConfig = BaseProviderConfig> = (
-  config: TConfig
-) => ServiceProvider
+export type ServiceProviderFactory<
+  TUser = AppUser,
+  TConfig extends BaseProviderConfig = BaseProviderConfig,
+> = (config: TConfig) => ServiceProvider<TUser>
 
 export const DEFAULT_CAPABILITIES: ProviderCapabilities = {
   realtime: false,

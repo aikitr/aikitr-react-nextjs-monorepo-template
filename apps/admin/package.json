@@ -5,8 +5,7 @@
   "type": "module",
   "aikitr": {
     "serviceProviders": [
-      "selfhosted",
-      "mock"
+      "selfhosted"
     ]
   },
   "scripts": {

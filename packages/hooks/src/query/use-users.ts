@@ -9,25 +9,37 @@ import {
 } from '@tanstack/react-query'
 
 import { useServices } from '@aikitr/services/react'
-import type { ServiceError } from '@aikitr/services-core'
+import type { AppUser, ServiceError } from '@aikitr/services-core'
 import type {
   CreateUserInput,
   Paginated,
   UpdateProfileInput,
-  User,
   UserListQuery,
-  UserProfile,
   UUID,
 } from '@aikitr/types'
 
 import { queryKeys } from './query-keys'
 
 /**
- * Notice what is *not* here: no fetch, no Supabase, no endpoint strings.
- * The hook only knows `services.user`, so swapping the backend changes nothing
- * in this file, and nothing in the components that call it.
+ * ## Why every signature below says `AppUser`
+ *
+ * These hooks are compiled once and imported by three apps running on three
+ * backends. They cannot name `UserProfile` (that is Supabase's shape) or
+ * `UserDTO` (Spring's) without picking a winner, and making each hook generic
+ * would put a type argument on hundreds of call sites for a decision each app
+ * makes once.
+ *
+ * `AppUser` resolves to whatever the *consuming app* registered — see
+ * `AppUserRegistry` in `@aikitr/services-core`. In `apps/portal` these return
+ * `UserProfile`; in `apps/admin`, `UserDTO`. Same source, no casts, and the
+ * compiler still refuses `user.bio` in the app whose backend has no `bio`.
+ *
+ * Note also what is *not* here: no fetch, no Supabase, no endpoint strings.
+ * The hook only knows `services.user`.
  */
-export function useUsers(query: UserListQuery = {}): UseQueryResult<Paginated<User>, ServiceError> {
+export function useUsers(
+  query: UserListQuery = {}
+): UseQueryResult<Paginated<AppUser>, ServiceError> {
   const services = useServices()
 
   return useQuery({
@@ -37,7 +49,7 @@ export function useUsers(query: UserListQuery = {}): UseQueryResult<Paginated<Us
   })
 }
 
-export function useUser(id: UUID | undefined): UseQueryResult<User, ServiceError> {
+export function useUser(id: UUID | undefined): UseQueryResult<AppUser, ServiceError> {
   const services = useServices()
 
   return useQuery({
@@ -47,7 +59,7 @@ export function useUser(id: UUID | undefined): UseQueryResult<User, ServiceError
   })
 }
 
-export function useProfile(userId?: UUID): UseQueryResult<UserProfile, ServiceError> {
+export function useProfile(userId?: UUID): UseQueryResult<AppUser, ServiceError> {
   const services = useServices()
 
   return useQuery({
@@ -56,7 +68,7 @@ export function useProfile(userId?: UUID): UseQueryResult<UserProfile, ServiceEr
   })
 }
 
-export function useUpdateProfile(): UseMutationResult<UserProfile, ServiceError, UpdateProfileInput> {
+export function useUpdateProfile(): UseMutationResult<AppUser, ServiceError, UpdateProfileInput> {
   const services = useServices()
   const queryClient = useQueryClient()
 
@@ -79,7 +91,7 @@ export function useUpdateProfile(): UseMutationResult<UserProfile, ServiceError,
  * and any tenant-side effects, so guessing the row would only produce a flicker
  * followed by a correction. Invalidate and let the list refetch.
  */
-export function useCreateUser(): UseMutationResult<User, ServiceError, CreateUserInput> {
+export function useCreateUser(): UseMutationResult<AppUser, ServiceError, CreateUserInput> {
   const services = useServices()
   const queryClient = useQueryClient()
 

@@ -8,7 +8,7 @@ import type {
   RegisterInput,
   Session,
   Unsubscribe,
-  User,
+  UserProfile,
   UUID,
 } from '@aikitr/types'
 import { createId } from '@aikitr/utils'
@@ -16,7 +16,7 @@ import { createId } from '@aikitr/utils'
 import { MOCK_PROVIDER_NAME, type MockStore } from './store'
 import { guardAborted, unauthenticated, withLatency } from './support'
 
-function createSession(user: User, tenantId: UUID | null): Session {
+function createSession(user: UserProfile, tenantId: UUID | null): Session<UserProfile> {
   return {
     user,
     tenantId,
@@ -29,8 +29,11 @@ function createSession(user: User, tenantId: UUID | null): Session {
   }
 }
 
-export function createMockAuthService(store: MockStore, latencyMs: number): AuthService {
-  const listeners = new Set<AuthStateListener>()
+export function createMockAuthService(
+  store: MockStore,
+  latencyMs: number
+): AuthService<UserProfile> {
+  const listeners = new Set<AuthStateListener<UserProfile>>()
 
   const emit = (event: AuthChangeEvent): void => {
     for (const listener of listeners) listener(event, store.session)
@@ -81,7 +84,7 @@ export function createMockAuthService(store: MockStore, latencyMs: number): Auth
       await withLatency(undefined, context, latencyMs)
     },
 
-    async register(input: RegisterInput, context): Promise<RegisterResult> {
+    async register(input: RegisterInput, context): Promise<RegisterResult<UserProfile>> {
       guardAborted(context)
       const email = input.email.toLowerCase().trim()
 
@@ -172,7 +175,7 @@ export function createMockAuthService(store: MockStore, latencyMs: number): Auth
       await withLatency(undefined, context, latencyMs)
     },
 
-    onAuthStateChange(listener: AuthStateListener): Unsubscribe {
+    onAuthStateChange(listener: AuthStateListener<UserProfile>): Unsubscribe {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },

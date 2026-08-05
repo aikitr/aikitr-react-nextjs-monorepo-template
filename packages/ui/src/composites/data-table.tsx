@@ -12,6 +12,7 @@ import {
   type RowSelectionState,
   type SortingState,
   type Table as TanStackTable,
+  type TableMeta,
 } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import * as React from 'react'
@@ -72,6 +73,8 @@ export interface DataTableProps<TData, TValue> {
 
   onRowClick?: (row: TData) => void
   className?: string
+  /** Forwarded to TanStack Table's `meta` so cell renderers can reach closures. */
+  meta?: TableMeta<TData>
   /** Render extra controls above the table, e.g. filters or bulk actions. */
   toolbar?: (table: TanStackTable<TData>) => React.ReactNode
 }
@@ -99,6 +102,7 @@ export function DataTable<TData, TValue>({
   getRowId,
   onRowClick,
   className,
+  meta,
   toolbar,
 }: DataTableProps<TData, TValue>) {
   const [internalSorting, setInternalSorting] = React.useState<SortingState>([])
@@ -122,6 +126,7 @@ export function DataTable<TData, TValue>({
     manualSorting,
     manualPagination,
     ...(rowCount === undefined ? {} : { rowCount }),
+    ...(meta === undefined ? {} : { meta }),
     enableRowSelection: Boolean(onRowSelectionChange),
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: manualSorting ? undefined : getSortedRowModel(),

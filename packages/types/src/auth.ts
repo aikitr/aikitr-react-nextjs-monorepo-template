@@ -13,8 +13,16 @@ export interface AuthTokens {
   tokenType: 'Bearer'
 }
 
-export interface Session {
-  user: User
+/**
+ * A signed-in session.
+ *
+ * `TUser` is the backend-native user shape. It defaults to the shared `User`
+ * so existing code keeps working, but a provider is free to surface its own
+ * user type (Spring `UserDTO`, Firebase `FirebaseUser`, …) — the app, which
+ * pins exactly one backend, then consumes that native shape directly.
+ */
+export interface Session<TUser = User> {
+  user: TUser
   tokens: AuthTokens
   /** Tenant context this session is scoped to, if the platform is multi-tenant. */
   tenantId: Nullable<UUID>
@@ -52,10 +60,10 @@ export interface UpdatePasswordInput {
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 
-export interface AuthState {
+export interface AuthState<TUser = User> {
   status: AuthStatus
-  session: Nullable<Session>
-  user: Nullable<User>
+  session: Nullable<Session<TUser>>
+  user: Nullable<TUser>
 }
 
 export type AuthChangeEvent =
@@ -65,7 +73,10 @@ export type AuthChangeEvent =
   | 'USER_UPDATED'
   | 'SESSION_EXPIRED'
 
-export type AuthStateListener = (event: AuthChangeEvent, session: Nullable<Session>) => void
+export type AuthStateListener<TUser = User> = (
+  event: AuthChangeEvent,
+  session: Nullable<Session<TUser>>
+) => void
 
 /** Unsubscribe handle returned by subscription APIs. */
 export type Unsubscribe = () => void

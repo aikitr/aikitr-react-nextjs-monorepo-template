@@ -8,7 +8,7 @@ import {
   type TenantService,
   type UserService,
 } from '@aikitr/services-core'
-import type { Unsubscribe } from '@aikitr/types'
+import type { Unsubscribe, UserProfile } from '@aikitr/types'
 
 import { FIREBASE_PROVIDER_NAME, unsupported } from './errors'
 
@@ -46,7 +46,9 @@ function warnOnce(context: FirebaseStubContext, message: string): void {
   context.logger?.warn(message, { provider: FIREBASE_PROVIDER_NAME })
 }
 
-export function createFirebaseAuthService(context: FirebaseStubContext): AuthService {
+export function createFirebaseAuthService(
+  context: FirebaseStubContext
+): AuthService<UserProfile> {
   return {
     // signInWithEmailAndPassword(auth, email, password)
     login: () => unsupported('auth.login'),
@@ -86,7 +88,9 @@ export function createFirebaseAuthService(context: FirebaseStubContext): AuthSer
   }
 }
 
-export function createFirebaseUserService(_context: FirebaseStubContext): UserService {
+export function createFirebaseUserService(
+  _context: FirebaseStubContext
+): UserService<UserProfile> {
   return {
     // getDoc(doc(db, 'users', uid))
     getProfile: () => unsupported('user.getProfile'),

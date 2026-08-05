@@ -4,25 +4,65 @@
  * ─────────────────────────────────────────────────────────────────────────────
  *
  * `apps/admin` runs on the **self-hosted** provider (a Spring Boot REST API),
- * while `apps/portal` runs on Supabase. They share every hook, every component
- * and every page-level pattern; the difference lives entirely in these ~20
- * lines. That is the strongest available proof that the adapter layer is real
- * and not decorative.
+ * while `apps/portal` and `apps/dashboard` run on Supabase. They share every
+ * hook, every component and every page-level pattern; the difference lives
+ * entirely in these files. That is the strongest available proof that the
+ * adapter layer is real and not decorative.
+ *
+ * ## One app, one backend
+ *
+ * The provider is **pinned at compile time**, not read from the environment.
+ * `createServicesFromEnv` would return `ServiceProvider<UserDTO | UserProfile>`
+ * — the honest type for a runtime choice — and every downstream read would
+ * need re-narrowing. Pinning it here gives the whole app `UserDTO` with no
+ * casts. `assertPinnedProvider` turns a stale `NEXT_PUBLIC_SERVICE_PROVIDER`
+ * into a boot-time error instead of a silently ignored variable.
+ *
+ * Offline / CI development does **not** switch to the mock provider: that
+ * would be a second backend in one app, with a different user shape. Point
+ * `NEXT_PUBLIC_API_BASE_URL` at a local stub (MSW, WireMock, `spring-boot:run`
+ * with an in-memory profile) instead — same adapter, same types, same code
+ * path that ships.
  *
  * Both boundary guards single this path out by name:
  *   - ESLint  `compositionRootException` in @aikitr/eslint-config/boundaries
- *   - Runtime `scripts/check-boundaries.mjs` (source scan, rule 2b)
+ *   - Runtime `scripts/check-boundaries.mjs` (source scan, rule 2b/2c)
  */
 import {
-  createServicesFromEnv,
+  assertPinnedProvider,
+  createServices,
   getBrowserServices,
+  selfhostedConfigFromEnv,
   type ServiceProvider,
 } from '@aikitr/services'
-import { mockProvider } from '@aikitr/services/mock'
-import { selfhostedProvider } from '@aikitr/services/selfhosted'
+import { selfhostedProvider, type UserDTO } from '@aikitr/services/selfhosted'
 
-/** Providers this app is willing to ship. Supabase is deliberately absent. */
-const registry = [selfhostedProvider, mockProvider]
+/**
+ * Register this app's backend-native user with the shared layers.
+ *
+ * `@aikitr/hooks` and `@aikitr/auth` are compiled once for all three apps, so
+ * they speak `AppUser` rather than any concrete shape. This augmentation is
+ * what resolves `AppUser` to Spring's `UserDTO` *inside this app's `tsc`
+ * program only* — `apps/portal` resolves the very same sources to
+ * `UserProfile`. It lives here, next to the `provider: 'selfhosted'` literal,
+ * because these two statements have to agree: if they drift, `build()` below
+ * stops satisfying its own return type.
+ *
+ * Consequences worth knowing: `UserDTO.status` is an unvalidated `string`
+ * (Spring's wire format), and there is no `metadata` — the role lives in
+ * `attributes`. Components narrow it; nothing maps it behind your back.
+ */
+declare module '@aikitr/services-core' {
+  interface AppUserRegistry {
+    user: UserDTO
+  }
+}
+
+/** Re-exported so app code can name the type without reaching for a provider subpath. */
+export type AdminUser = UserDTO
+
+/** The single provider compiled into this bundle. */
+const registry = [selfhostedProvider]
 
 /**
  * ⚠️ Next.js inlines `process.env.NEXT_PUBLIC_*` only for *statically visible*
@@ -37,9 +77,12 @@ function publicEnv(): Record<string, string | undefined> {
 }
 
 function build(): ServiceProvider {
-  return createServicesFromEnv({
-    env: publicEnv(),
-    fallback: 'mock',
+  const env = publicEnv()
+  assertPinnedProvider('selfhosted', { env })
+
+  return createServices({
+    provider: 'selfhosted',
+    config: selfhostedConfigFromEnv(env),
     registry,
   })
 }

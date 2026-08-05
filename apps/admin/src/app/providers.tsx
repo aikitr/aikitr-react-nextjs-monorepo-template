@@ -1,52 +1,40 @@
 'use client'
 
-import { AuthProvider } from '@aikitr/auth'
-import { ServicesProvider } from '@aikitr/services/react'
-import { isServiceError } from '@aikitr/services-core'
-import type { Session } from '@aikitr/types'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AppProviders, type AppSession } from '@aikitr/auth'
+import { getClientServices } from '~/lib/services'
+import { resolveAdminRole } from '~/lib/resolve-role'
 import * as React from 'react'
 
-import { getClientServices } from '~/lib/services'
-
 /**
- * Identical to `apps/portal/src/app/providers.tsx` apart from the import of
- * `getClientServices` — which resolves to a different backend. Worth pausing
- * on: the entire client runtime is provider-agnostic.
+ * Thin composition-root wrapper.
+ *
+ * `AppProviders` (in `@aikitr/auth`) owns the provider stack — `ServicesProvider`
+ * > `QueryClientProvider` > `AuthProvider` — and the query cache policy. This
+ * file only names the backend (`getClientServices`) and the one app-specific
+ * fact `AppProviders` cannot know: Spring Boot keeps the role in the DTO's
+ * `attributes`, so we hand it `resolveAdminRole` (see `~/lib/resolve-role`).
+ *
+ * The back-office edits data other operators are looking at, so its query cache
+ * is deliberately tighter than the portal's (`staleTime` 10s, refetch on focus).
  */
 export function Providers({
   children,
   initialSession,
 }: {
   children: React.ReactNode
-  initialSession?: Session | null
+  initialSession?: AppSession | null
 }) {
-  const [queryClient] = React.useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            // Back-office data is edited by other operators while you look at
-            // it, so this is tighter than the portal's 30s.
-            staleTime: 10_000,
-            refetchOnWindowFocus: true,
-            retry: (failureCount, error) => {
-              if (isServiceError(error) && !error.isRetryable) return false
-              return failureCount < 2
-            },
-          },
-          mutations: { retry: false },
-        },
-      }),
-  )
-
   const services = React.useMemo(() => getClientServices(), [])
 
   return (
-    <ServicesProvider services={services}>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider initialSession={initialSession ?? null}>{children}</AuthProvider>
-      </QueryClientProvider>
-    </ServicesProvider>
+    <AppProviders
+      services={services}
+      initialSession={initialSession ?? null}
+      resolveRole={resolveAdminRole}
+      staleTime={10_000}
+      refetchOnWindowFocus
+    >
+      {children}
+    </AppProviders>
   )
 }

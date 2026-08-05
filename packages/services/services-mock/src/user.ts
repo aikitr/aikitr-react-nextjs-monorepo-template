@@ -1,5 +1,5 @@
 import type { UserService } from '@aikitr/services-core'
-import type { User, UserProfile, UUID } from '@aikitr/types'
+import type { UserProfile, UUID } from '@aikitr/types'
 import { createId } from '@aikitr/utils'
 
 import type { MockStore } from './store'
@@ -14,7 +14,15 @@ function matchesSearch(profile: UserProfile, search?: string): boolean {
   )
 }
 
-export function createMockUserService(store: MockStore, latencyMs: number): UserService {
+/**
+ * The mock store holds `UserProfile` records, so that is its native shape —
+ * the same one Supabase surfaces, which is why `mock` is a drop-in stand-in
+ * for a Supabase app and *not* for the Spring-backed one.
+ */
+export function createMockUserService(
+  store: MockStore,
+  latencyMs: number
+): UserService<UserProfile> {
   const requireSession = (): UserProfile => {
     const current = store.session
     if (!current) throw unauthenticated()
@@ -52,7 +60,7 @@ export function createMockUserService(store: MockStore, latencyMs: number): User
       guardAborted(context)
       const profile = store.profiles.get(id)
       if (!profile) throw notFound('User')
-      return withLatency(profile as User, context, latencyMs)
+      return withLatency(profile, context, latencyMs)
     },
 
     async list(query = {}, context) {
@@ -72,7 +80,11 @@ export function createMockUserService(store: MockStore, latencyMs: number): User
         items.sort((a, b) => String(a[sort.field] ?? '').localeCompare(String(b[sort.field] ?? '')) * direction)
       }
 
-      return withLatency(paginate<User>(items, query.page, query.pageSize), context, latencyMs)
+      return withLatency(
+        paginate<UserProfile>(items, query.page, query.pageSize),
+        context,
+        latencyMs
+      )
     },
 
     async create(input, context) {
@@ -102,7 +114,7 @@ export function createMockUserService(store: MockStore, latencyMs: number): User
         password: input.password ?? 'demo-password',
         profile,
       })
-      return withLatency(profile as User, context, latencyMs)
+      return withLatency(profile, context, latencyMs)
     },
 
     async remove(id, context) {

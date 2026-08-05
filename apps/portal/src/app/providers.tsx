@@ -1,59 +1,33 @@
 'use client'
 
-import { AuthProvider } from '@aikitr/auth'
-import { ServicesProvider } from '@aikitr/services/react'
-import { isServiceError } from '@aikitr/services-core'
-import type { Session } from '@aikitr/types'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AppProviders, type AppSession } from '@aikitr/auth'
+import { getClientServices } from '~/lib/services'
 import * as React from 'react'
 
-import { getClientServices } from '~/lib/services'
-
 /**
- * Client-side provider stack. Order matters:
+ * Thin composition-root wrapper.
  *
- *   ServicesProvider   → supplies `services.*` (the adapter)
- *     QueryClient      → caches whatever those services return
- *       AuthProvider   → uses services.auth, publishes session + permissions
+ * The provider stack (`ServicesProvider` > `QueryClientProvider` >
+ * `AuthProvider`) and its query-cache policy live in `AppProviders`
+ * (`@aikitr/auth`). This file only names the backend via `getClientServices`.
  *
- * `initialSession` is handed down from the server layout so the first paint is
- * already authenticated — no spinner flash, no layout shift.
+ * `initialSession` is typed `AppSession`, which resolves through the
+ * `AppUserRegistry` augmentation in `~/lib/services` to `Session<UserProfile>`
+ * for this app — so the server layout cannot hand down a session whose user
+ * shape does not match what Supabase actually returns.
  */
 export function Providers({
   children,
   initialSession,
 }: {
   children: React.ReactNode
-  initialSession?: Session | null
+  initialSession?: AppSession | null
 }) {
-  // useState (not useMemo) — a QueryClient must survive re-renders, and must
-  // never be module-level in an SSR app or requests would share a cache.
-  const [queryClient] = React.useState(
-    () =>
-      new QueryClient({
-        defaultOptions: {
-          queries: {
-            staleTime: 30_000,
-            refetchOnWindowFocus: false,
-            retry: (failureCount, error) => {
-              // The shared error vocabulary pays off here: one retry policy
-              // that is correct for every backend.
-              if (isServiceError(error) && !error.isRetryable) return false
-              return failureCount < 2
-            },
-          },
-          mutations: { retry: false },
-        },
-      }),
-  )
-
   const services = React.useMemo(() => getClientServices(), [])
 
   return (
-    <ServicesProvider services={services}>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider initialSession={initialSession ?? null}>{children}</AuthProvider>
-      </QueryClientProvider>
-    </ServicesProvider>
+    <AppProviders services={services} initialSession={initialSession ?? null}>
+      {children}
+    </AppProviders>
   )
 }

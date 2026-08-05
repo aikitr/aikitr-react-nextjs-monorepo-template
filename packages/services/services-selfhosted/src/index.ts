@@ -10,6 +10,7 @@
  */
 
 import type { ProviderCapabilities, ServiceProvider } from '@aikitr/services-core'
+import type { UserDTO } from './dto'
 
 import { createSelfhostedAuthService } from './auth'
 import { createSelfhostedContext, type SelfhostedProviderConfig } from './client'
@@ -20,6 +21,7 @@ import { createSelfhostedTenantService } from './tenant'
 import { createSelfhostedUserService } from './user'
 
 export type { SelfhostedProviderConfig } from './client'
+export type { UserDTO } from './dto'
 export {
   createBrowserTokenStore,
   createMemoryTokenStore,
@@ -42,7 +44,7 @@ const CAPABILITIES: ProviderCapabilities = {
   rowLevelSecurity: false,
 }
 
-export function createSelfhostedServices(config: SelfhostedProviderConfig): ServiceProvider {
+export function createSelfhostedServices(config: SelfhostedProviderConfig): ServiceProvider<UserDTO> {
   if (!config.baseUrl) {
     throw new Error(
       'Selfhosted provider requires `baseUrl`. Check NEXT_PUBLIC_API_BASE_URL in your .env.'

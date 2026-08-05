@@ -1,6 +1,6 @@
 'use client'
 
-import { isServiceError, type ServiceError, type ServiceErrorCode } from '@aikitr/services-core'
+import { isServiceError, type ServiceError, type ServiceErrorCode } from '@aikitr/errors'
 import {
   AlertTriangle,
   Ban,

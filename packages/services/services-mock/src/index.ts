@@ -3,6 +3,7 @@ import type {
   ProviderCapabilities,
   ServiceProvider,
 } from '@aikitr/services-core'
+import type { UserProfile } from '@aikitr/types'
 
 import { createMockAuthService } from './auth'
 import { createMockNotificationService } from './notification'
@@ -45,7 +46,9 @@ const BASE_CAPABILITIES: ProviderCapabilities = {
  * contract, the fixture for every UI test, and the reason the frontend can be
  * developed before the backend exists.
  */
-export function createMockServices(config: MockProviderConfig = {}): ServiceProvider {
+export function createMockServices(
+  config: MockProviderConfig = {}
+): ServiceProvider<UserProfile> {
   const store = config.store ?? createMockStore()
   const latencyMs = config.latencyMs ?? 0
   const realtime = config.disableRealtime !== true

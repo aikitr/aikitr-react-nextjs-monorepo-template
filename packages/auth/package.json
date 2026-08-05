@@ -16,11 +16,12 @@
   },
   "dependencies": {
     "@aikitr/services": "workspace:*",
-    "@aikitr/services-core": "workspace:*",
     "@aikitr/types": "workspace:*",
-    "@aikitr/utils": "workspace:*"
+    "@aikitr/utils": "workspace:*",
+    "@tanstack/react-query": "catalog:"
   },
   "peerDependencies": {
+    "next": "catalog:",
     "react": "catalog:"
   },
   "devDependencies": {

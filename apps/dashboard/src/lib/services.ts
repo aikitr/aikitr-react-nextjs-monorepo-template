@@ -3,26 +3,53 @@
  *  COMPOSITION ROOT — the only file in this app that names a backend.
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * Three apps, three composition roots, one shared UI:
+ * Three apps, three composition roots, one shared UI — and each pins exactly
+ * one backend:
  *
- *   apps/portal     → supabase  + mock
- *   apps/admin      → selfhosted + mock   (Spring Boot)
- *   apps/dashboard  → supabase  + mock    ← you are here
+ *   apps/portal     → supabase
+ *   apps/admin      → selfhosted   (Spring Boot)
+ *   apps/dashboard  → supabase     ← you are here
  *
  * Nothing outside this file may import a provider. Both boundary guards
  * enforce it; `scripts/check-boundaries.mjs` also cross-checks the list below
- * against `aikitr.serviceProviders` in package.json, so an undeclared provider
- * sneaking in fails CI.
+ * against `aikitr.serviceProviders` in package.json and rejects a second
+ * entry, so "just add mock for local dev" cannot happen by accident.
+ *
+ * ## Why pinned rather than env-selected
+ *
+ * A runtime choice makes the user type a union of every registered backend,
+ * and every read site has to re-narrow it. Pinning resolves `AppUser` to one
+ * concrete shape for the entire app. `assertPinnedProvider` turns a leftover
+ * `NEXT_PUBLIC_SERVICE_PROVIDER` into a boot error instead of a no-op.
  */
 import {
-  createServicesFromEnv,
+  assertPinnedProvider,
+  createServices,
   getBrowserServices,
+  supabaseConfigFromEnv,
   type ServiceProvider,
 } from '@aikitr/services'
-import { mockProvider } from '@aikitr/services/mock'
 import { supabaseProvider } from '@aikitr/services/supabase'
+import type { UserProfile } from '@aikitr/types'
 
-const registry = [supabaseProvider, mockProvider]
+/**
+ * Register this app's backend-native user with the shared layers.
+ *
+ * Resolves `AppUser` — used by `@aikitr/hooks` and `@aikitr/auth` — to
+ * Supabase's `UserProfile`, for this app's `tsc` program only. Kept beside the
+ * `provider: 'supabase'` literal so the two cannot drift unnoticed.
+ */
+declare module '@aikitr/services-core' {
+  interface AppUserRegistry {
+    user: UserProfile
+  }
+}
+
+/** Re-exported so app code can name the type without reaching for a provider subpath. */
+export type DashboardUser = UserProfile
+
+/** The single provider compiled into this bundle. */
+const registry = [supabaseProvider]
 
 /**
  * ⚠️ Next.js inlines `process.env.NEXT_PUBLIC_*` only for *statically visible*
@@ -38,9 +65,12 @@ function publicEnv(): Record<string, string | undefined> {
 }
 
 function build(): ServiceProvider {
-  return createServicesFromEnv({
-    env: publicEnv(),
-    fallback: 'mock',
+  const env = publicEnv()
+  assertPinnedProvider('supabase', { env })
+
+  return createServices({
+    provider: 'supabase',
+    config: supabaseConfigFromEnv(env),
     registry,
   })
 }

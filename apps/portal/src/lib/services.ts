@@ -5,35 +5,72 @@
  *
  * Both boundary guards single this path out by name:
  *   - ESLint  `compositionRootException` in @aikitr/eslint-config/boundaries
- *   - Runtime `scripts/check-boundaries.mjs` (source scan, rule 2b)
+ *   - Runtime `scripts/check-boundaries.mjs` (source scan, rule 2b/2c)
  *
  * Everywhere else — pages, components, hooks — receives a `ServiceProvider`
  * through `<ServicesProvider>` and cannot tell Supabase from Spring Boot.
  *
+ * ## One app, one backend
+ *
+ * The provider is **pinned at compile time**. Reading it from the environment
+ * (`createServicesFromEnv`) would make the user type a union of every backend
+ * in the registry, and every read site would have to re-narrow it. Pinning
+ * gives the whole app Supabase's native `UserProfile` for free —
+ * `useProfile().data.bio` type-checks here and, correctly, does not in
+ * `apps/admin`, whose Spring DTO has no such column.
+ *
+ * `assertPinnedProvider` makes a stale `NEXT_PUBLIC_SERVICE_PROVIDER` fail at
+ * boot rather than being silently ignored.
+ *
  * ## Swapping the backend
  *
- * 1. Add the provider to `registry` below.
- * 2. Add its name to `aikitr.serviceProviders` in package.json.
- * 3. Set `NEXT_PUBLIC_SERVICE_PROVIDER` in `.env`.
+ * 1. Swap the two `supabase` names below for the new provider.
+ * 2. Point the `AppUserRegistry` augmentation at that provider's user type.
+ * 3. Update `aikitr.serviceProviders` in package.json (one entry — the guard
+ *    rejects a second).
  *
- * No file under `src/app` or `src/components` changes. That is the whole point.
+ * No file under `src/app` or `src/components` changes, except where it reads a
+ * field the new backend genuinely does not have. That is the point: the
+ * compiler tells you exactly which ones.
+ *
+ * ## Local development
+ *
+ * Run the real thing (`supabase start`) rather than swapping in the mock
+ * provider — a second provider in one app means a second user shape, which is
+ * what this pinning exists to prevent. `@aikitr/services-mock` remains for
+ * unit tests, which construct it directly instead of going through the
+ * registry.
  */
 import {
-  createServicesFromEnv,
+  assertPinnedProvider,
+  createServices,
   getBrowserServices,
+  supabaseConfigFromEnv,
   type ServiceProvider,
 } from '@aikitr/services'
-import { mockProvider } from '@aikitr/services/mock'
 import { supabaseProvider } from '@aikitr/services/supabase'
+import type { UserProfile } from '@aikitr/types'
 
 /**
- * Registry = the providers this app is willing to ship.
+ * Register this app's backend-native user with the shared layers.
  *
- * Deliberately *not* `@aikitr/services/auto`: that would pull every SDK into
- * the client bundle. The portal only ever runs on Supabase (production) or
- * mock (demo, CI, Storybook), so those are the only two compiled in.
+ * `@aikitr/hooks` and `@aikitr/auth` are compiled once for all three apps and
+ * speak `AppUser`. This augmentation resolves it to `UserProfile` *inside this
+ * app's `tsc` program only*; `apps/admin` resolves the same sources to
+ * `UserDTO`. It sits next to the `provider: 'supabase'` literal because the
+ * two must agree — if they drift, `build()` stops satisfying its return type.
  */
-const registry = [supabaseProvider, mockProvider]
+declare module '@aikitr/services-core' {
+  interface AppUserRegistry {
+    user: UserProfile
+  }
+}
+
+/** Re-exported so app code can name the type without reaching for a provider subpath. */
+export type PortalUser = UserProfile
+
+/** The single provider compiled into this bundle. */
+const registry = [supabaseProvider]
 
 /**
  * ⚠️ Next.js inlines `process.env.NEXT_PUBLIC_*` only for *statically visible*
@@ -45,14 +82,18 @@ function publicEnv(): Record<string, string | undefined> {
     NEXT_PUBLIC_SERVICE_PROVIDER: process.env.NEXT_PUBLIC_SERVICE_PROVIDER,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
+    NEXT_PUBLIC_SUPABASE_AUTH_REDIRECT_URL: process.env.NEXT_PUBLIC_SUPABASE_AUTH_REDIRECT_URL,
+    NEXT_PUBLIC_DISABLE_REALTIME: process.env.NEXT_PUBLIC_DISABLE_REALTIME,
   }
 }
 
 function build(): ServiceProvider {
-  return createServicesFromEnv({
-    env: publicEnv(),
-    fallback: 'mock',
+  const env = publicEnv()
+  assertPinnedProvider('supabase', { env })
+
+  return createServices({
+    provider: 'supabase',
+    config: supabaseConfigFromEnv(env),
     registry,
   })
 }

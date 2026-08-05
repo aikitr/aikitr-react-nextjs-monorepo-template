@@ -12,7 +12,12 @@ import {
 } from 'react'
 
 import { useServices } from '@aikitr/services/react'
-import { ServiceError, isServiceError, type OAuthRedirect } from '@aikitr/services-core'
+import {
+  ServiceError,
+  isServiceError,
+  type AppUser,
+  type OAuthRedirect,
+} from '@aikitr/services'
 import {
   SYSTEM_ROLES,
   type AuthStatus,
@@ -24,16 +29,25 @@ import {
   type Session,
   type SystemRoleName,
   type UpdatePasswordInput,
-  type User,
   type UUID,
 } from '@aikitr/types'
 
 import { can, canAll, canAny, roleAtLeast } from './permissions'
 
+/**
+ * The session as *this app* sees it.
+ *
+ * `AppUser` is whatever backend-native user the consuming app registered
+ * (`AppUserRegistry` in `@aikitr/services-core`), so `useAuth().user` is a
+ * `UserDTO` in `apps/admin` and a `UserProfile` in `apps/portal` — from this
+ * one compiled file, with no generics on the call sites and no mapping step.
+ */
+export type AppSession = Session<AppUser>
+
 export interface AuthContextValue {
   status: AuthStatus
-  session: Session | null
-  user: User | null
+  session: AppSession | null
+  user: AppUser | null
   tenantId: UUID | null
   role: SystemRoleName | null
   /** Last failure from an auth action. Cleared on the next successful call. */
@@ -47,11 +61,11 @@ export interface AuthContextValue {
   canAny: (permissions: readonly PermissionKey[]) => boolean
   roleAtLeast: (minimum: SystemRoleName) => boolean
 
-  login: (credentials: EmailPasswordCredentials) => Promise<Session>
+  login: (credentials: EmailPasswordCredentials) => Promise<AppSession>
   loginWithOAuth: (options: OAuthLoginOptions) => Promise<OAuthRedirect>
   register: (input: RegisterInput) => Promise<void>
   logout: () => Promise<void>
-  refresh: () => Promise<Session | null>
+  refresh: () => Promise<AppSession | null>
   requestPasswordReset: (input: ResetPasswordInput) => Promise<void>
   updatePassword: (input: UpdatePasswordInput) => Promise<void>
   /** Re-read the session from the provider without forcing a token refresh. */
@@ -70,16 +84,25 @@ export interface AuthProviderProps {
    * flashes its signed-out state before `getSession()` resolves. With it the
    * first paint is already correct.
    */
-  initialSession?: Session | null
+  initialSession?: AppSession | null
   /**
    * How to derive a role from the session.
    *
-   * There is no single answer across backends: Supabase puts it in a JWT
-   * claim, Spring returns it on the user DTO, Firebase uses custom claims.
-   * The default reads `user.metadata.role`, and every provider's mapper is
-   * expected to populate that. Override when your deployment differs.
+   * There is genuinely no single answer across backends: Supabase puts it in
+   * `user_metadata`, Spring returns it inside the DTO's `attributes` bag,
+   * Firebase uses custom claims. Rather than force every provider to
+   * synthesise one agreed field — which is how a "shared" domain model gets
+   * smuggled back in — this stays an app-level decision.
+   *
+   * The default is a best-effort structural probe for `user.metadata.role`
+   * (see `defaultResolveRole`). Backends that keep it elsewhere pass their
+   * own reader:
+   *
+   * ```tsx
+   * <AuthProvider resolveRole={(s) => readRole(s?.user.attributes?.role)}>
+   * ```
    */
-  resolveRole?: (session: Session | null) => SystemRoleName | null
+  resolveRole?: (session: AppSession | null) => SystemRoleName | null
   /** Extra permissions from a custom role, merged over the system role. */
   extraPermissions?: readonly PermissionKey[]
   /** Called on SIGNED_OUT / SESSION_EXPIRED — usually `router.push('/login')`. */
@@ -90,8 +113,25 @@ function isSystemRole(value: unknown): value is SystemRoleName {
   return typeof value === 'string' && (SYSTEM_ROLES as readonly string[]).includes(value)
 }
 
-function defaultResolveRole(session: Session | null): SystemRoleName | null {
-  const raw = session?.user.metadata['role']
+/**
+ * Best-effort role lookup that assumes **nothing** about the user's type.
+ *
+ * `AppUser` is only guaranteed to carry an `id` — see `IdentifiableUser`. A
+ * static `session.user.metadata.role` would therefore not even compile in an
+ * app pinned to Spring, whose `UserDTO` exposes `attributes` instead. Probing
+ * structurally keeps the convenient default working for the backends that do
+ * follow the `metadata.role` convention (Supabase, mock) while leaving the
+ * others to supply `resolveRole` — an explicit, reviewable opt-in rather than
+ * a silent `undefined`.
+ */
+function defaultResolveRole(session: AppSession | null): SystemRoleName | null {
+  const user: unknown = session?.user
+  if (typeof user !== 'object' || user === null) return null
+
+  const metadata = (user as { metadata?: unknown }).metadata
+  if (typeof metadata !== 'object' || metadata === null) return null
+
+  const raw = (metadata as Record<string, unknown>)['role']
   return isSystemRole(raw) ? raw : null
 }
 
@@ -112,7 +152,7 @@ export function AuthProvider({
 }: AuthProviderProps): ReactNode {
   const services = useServices()
 
-  const [session, setSession] = useState<Session | null>(initialSession)
+  const [session, setSession] = useState<AppSession | null>(initialSession)
   const [status, setStatus] = useState<AuthStatus>(
     initialSession ? 'authenticated' : 'loading'
   )
@@ -123,7 +163,7 @@ export function AuthProvider({
   const onSignedOutRef = useRef(onSignedOut)
   onSignedOutRef.current = onSignedOut
 
-  const applySession = useCallback((next: Session | null) => {
+  const applySession = useCallback((next: AppSession | null) => {
     setSession(next)
     setStatus(next ? 'authenticated' : 'unauthenticated')
   }, [])
@@ -287,11 +327,11 @@ export function useAuth(): AuthContextValue {
 }
 
 /** Convenience selectors — they keep components from destructuring six fields. */
-export function useUser(): User | null {
+export function useUser(): AppUser | null {
   return useAuth().user
 }
 
-export function useSession(): Session | null {
+export function useSession(): AppSession | null {
   return useAuth().session
 }
 

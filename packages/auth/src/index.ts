@@ -15,12 +15,18 @@
  */
 
 export {
+  AppProviders,
+  type AppProvidersProps,
+} from './app-providers'
+
+export {
   AuthProvider,
   useAuth,
   useIsAuthenticated,
   usePermission,
   useSession,
   useUser,
+  type AppSession,
   type AuthContextValue,
   type AuthProviderProps,
 } from './auth-context'

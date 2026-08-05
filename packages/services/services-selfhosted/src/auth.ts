@@ -3,7 +3,7 @@ import { ServiceError } from '@aikitr/services-core'
 import type { AuthChangeEvent, AuthStateListener, Session, Unsubscribe, UUID } from '@aikitr/types'
 
 import { requestOptions, type SelfhostedContext } from './client'
-import { mapTokens, mapUserDTO, type LoginResponseDTO, type UserDTO } from './dto'
+import { mapTokens, type LoginResponseDTO, type UserDTO } from './dto'
 import { call, SELFHOSTED_PROVIDER_NAME } from './errors'
 import { isExpired } from './token-store'
 
@@ -28,19 +28,23 @@ function createState(): string {
  * The *behaviour* — when a session exists, what a failed refresh means, which
  * failures are recoverable — is dictated by `AuthService` and is byte-for-byte
  * identical to the Supabase adapter's. That is what makes the two swappable.
+ *
+ * `TUser` is `UserDTO`: this provider surfaces Spring's native wire user and
+ * does **not** flatten it into the shared `User`. The app, pinned to the
+ * self-hosted backend, consumes `UserDTO` directly.
  */
-export function createSelfhostedAuthService(context: SelfhostedContext): AuthService {
+export function createSelfhostedAuthService(context: SelfhostedContext): AuthService<UserDTO> {
   const { http, tokens, config } = context
-  const listeners = new Set<AuthStateListener>()
-  let currentSession: Session | null = null
+  const listeners = new Set<AuthStateListener<UserDTO>>()
+  let currentSession: Session<UserDTO> | null = null
 
-  const emit = (event: AuthChangeEvent, session: Session | null): void => {
+  const emit = (event: AuthChangeEvent, session: Session<UserDTO> | null): void => {
     currentSession = session
     for (const listener of listeners) listener(event, session)
   }
 
-  const sessionFrom = (dto: LoginResponseDTO): Session => {
-    const user = mapUserDTO(dto.user)
+  const sessionFrom = (dto: LoginResponseDTO): Session<UserDTO> => {
+    const user = dto.user
     return {
       user,
       tenantId: (dto.tenantId ?? user.currentTenantId) as UUID | null,
@@ -49,11 +53,12 @@ export function createSelfhostedAuthService(context: SelfhostedContext): AuthSer
   }
 
   // Declared up front so `getSession` can reuse them without `this`.
-  const getCurrentUser: AuthService['getCurrentUser'] = async (ctx) => {
+  const getCurrentUser: AuthService<UserDTO>['getCurrentUser'] = async (ctx) => {
     if (!tokens.get()) return null
     try {
       const dto = await call('auth.me', () => http.get<UserDTO>('/auth/me', requestOptions(ctx)))
-      return mapUserDTO(dto)
+      // Surface the backend-native user as-is — no mapping into a shared shape.
+      return dto
     } catch (error) {
       // A 401 here means "signed out", which the contract models as `null`.
       if (error instanceof ServiceError && error.code === 'UNAUTHENTICATED') return null
@@ -61,7 +66,7 @@ export function createSelfhostedAuthService(context: SelfhostedContext): AuthSer
     }
   }
 
-  const refreshSession: AuthService['refreshSession'] = async (ctx) => {
+  const refreshSession: AuthService<UserDTO>['refreshSession'] = async (ctx) => {
     const stored = tokens.get()
     if (!stored?.refreshToken) {
       emit('SESSION_EXPIRED', null)
@@ -161,7 +166,7 @@ export function createSelfhostedAuthService(context: SelfhostedContext): AuthSer
       }
     },
 
-    async register(input, ctx): Promise<RegisterResult> {
+    async register(input, ctx): Promise<RegisterResult<UserDTO>> {
       const response = await call('auth.register', () =>
         http.post<RegisterResponseDTO>(
           '/auth/register',
@@ -176,13 +181,13 @@ export function createSelfhostedAuthService(context: SelfhostedContext): AuthSer
         )
       )
 
-      const user = mapUserDTO(response.user)
+      const user = response.user
 
       if (response.requiresEmailConfirmation || !response.accessToken) {
         return { session: null, requiresEmailConfirmation: true, user }
       }
 
-      const session: Session = {
+      const session: Session<UserDTO> = {
         user,
         tenantId: (response.tenantId ?? user.currentTenantId) as UUID | null,
         tokens: mapTokens({
@@ -214,7 +219,7 @@ export function createSelfhostedAuthService(context: SelfhostedContext): AuthSer
       const user = await getCurrentUser(ctx)
       if (!user) return null
 
-      const session: Session = { user, tokens: stored, tenantId: user.currentTenantId }
+      const session: Session<UserDTO> = { user, tokens: stored, tenantId: user.currentTenantId }
       currentSession = session
       return session
     },
@@ -242,7 +247,7 @@ export function createSelfhostedAuthService(context: SelfhostedContext): AuthSer
       emit('USER_UPDATED', currentSession)
     },
 
-    onAuthStateChange(listener: AuthStateListener): Unsubscribe {
+    onAuthStateChange(listener: AuthStateListener<UserDTO>): Unsubscribe {
       listeners.add(listener)
 
       // Another tab signing out must sign this one out too.

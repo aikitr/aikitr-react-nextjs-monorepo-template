@@ -2,7 +2,6 @@
 
 import { useDebouncedValue } from '@aikitr/hooks'
 import { useUsers } from '@aikitr/hooks/query'
-import type { User } from '@aikitr/types'
 import {
   Avatar,
   AvatarFallback,
@@ -13,17 +12,68 @@ import {
   Input,
   PageHeader,
 } from '@aikitr/ui'
-import type { ColumnDef, PaginationState } from '@tanstack/react-table'
+import type { CellContext, ColumnDef, PaginationState } from '@tanstack/react-table'
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 
+import type { PortalUser } from '~/lib/services'
+
 /**
- * A feature component with zero backend knowledge.
+ * Closures the cells need but cannot capture at module scope. Cells are hoisted
+ * out of the component body (so ESLint's no-unstable-nested-components stays
+ * quiet) and read these through TanStack's `table.options.meta`.
+ */
+interface PortalUsersMeta {
+  t: ReturnType<typeof useTranslations>
+}
+
+function PortalUserCell({ row }: CellContext<PortalUser, unknown>) {
+  const user = row.original
+  return (
+    <div className="flex items-center gap-3">
+      <Avatar>
+        {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt="" /> : null}
+        <AvatarFallback>{initialsFrom(user.displayName ?? user.email)}</AvatarFallback>
+      </Avatar>
+      <div className="min-w-0">
+        <p className="truncate font-medium">{user.displayName ?? '—'}</p>
+        <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+      </div>
+    </div>
+  )
+}
+
+function PortalStatusCell({ row }: CellContext<PortalUser, unknown>) {
+  const status = row.original.status
+  return (
+    <Badge
+      variant={
+        status === 'active' ? 'success' : status === 'suspended' ? 'destructive' : 'outline'
+      }
+    >
+      {status}
+    </Badge>
+  )
+}
+
+function PortalVerifiedCell({ row, table }: CellContext<PortalUser, unknown>) {
+  const meta = table.options.meta as PortalUsersMeta
+  return meta.t(row.original.emailVerified ? 'yes' : 'no')
+}
+
+/**
+ * A feature component with zero backend *plumbing* knowledge.
  *
- * `useUsers` → `services.user.list()` → whichever provider is configured.
+ * `useUsers` → `services.user.list()` → the provider this app is pinned to.
  * Search and pagination are pushed to the server through the query object, so
- * the same component works against Supabase's `range()` and Spring's
- * `Pageable` without knowing either exists.
+ * the component neither builds a Supabase `range()` nor a Spring `Pageable`.
+ *
+ * What it does know is the shape of a row: `PortalUser`, which resolves from
+ * this app's `AppUserRegistry` augmentation to Supabase's `UserProfile`. That
+ * is deliberate. A UI has to render concrete fields, and pretending the row is
+ * a lowest-common-denominator `User` would both hide the profile fields this
+ * app is entitled to (`bio`, `jobTitle`, …) and let a future backend swap pass
+ * type-check while silently breaking every cell.
  */
 export function UsersTable() {
   const t = useTranslations('users')
@@ -46,51 +96,28 @@ export function UsersTable() {
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
   })
 
-  const columns = React.useMemo<Array<ColumnDef<User>>>(
+  const columns = React.useMemo<Array<ColumnDef<PortalUser>>>(
     () => [
       {
         id: 'user',
         header: t('columns.user'),
-        cell: ({ row }) => {
-          const user = row.original
-          return (
-            <div className="flex items-center gap-3">
-              <Avatar>
-                {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt="" /> : null}
-                <AvatarFallback>{initialsFrom(user.displayName ?? user.email)}</AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <p className="truncate font-medium">{user.displayName ?? '—'}</p>
-                <p className="truncate text-xs text-muted-foreground">{user.email}</p>
-              </div>
-            </div>
-          )
-        },
+        cell: PortalUserCell,
       },
       {
         accessorKey: 'status',
         header: t('columns.status'),
-        cell: ({ row }) => {
-          const status = row.original.status
-          return (
-            <Badge
-              variant={
-                status === 'active' ? 'success' : status === 'suspended' ? 'destructive' : 'outline'
-              }
-            >
-              {status}
-            </Badge>
-          )
-        },
+        cell: PortalStatusCell,
       },
       {
         accessorKey: 'emailVerified',
         header: t('columns.verified'),
-        cell: ({ row }) => (row.original.emailVerified ? t('yes') : t('no')),
+        cell: PortalVerifiedCell,
       },
     ],
     [t],
   )
+
+  const meta: PortalUsersMeta = { t }
 
   return (
     <div className="space-y-6">
@@ -116,6 +143,7 @@ export function UsersTable() {
         pagination={pagination}
         onPaginationChange={setPagination}
         rowCount={query.data?.pageInfo.total ?? 0}
+        meta={meta}
       />
     </div>
   )

@@ -15,6 +15,7 @@
     "clean": "rimraf .turbo node_modules coverage"
   },
   "dependencies": {
+    "@aikitr/errors": "workspace:*",
     "@aikitr/types": "workspace:*"
   },
   "peerDependencies": {

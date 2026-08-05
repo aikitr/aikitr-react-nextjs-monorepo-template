@@ -29,7 +29,7 @@ export interface MockStore {
   plans: Plan[]
   subscriptions: Map<UUID, Subscription>
   invoices: Invoice[]
-  session: Session | null
+  session: Session<UserProfile> | null
   listeners: Set<(notification: Notification) => void>
 }
 

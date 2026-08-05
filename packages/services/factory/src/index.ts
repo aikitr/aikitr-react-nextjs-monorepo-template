@@ -57,9 +57,11 @@ export {
   type AnyProviderDefinition,
   type ProviderDefinition,
   type ProviderRegistry,
+  type ProviderUserType,
 } from './registry'
 
 export {
+  assertPinnedProvider,
   firebaseConfigFromEnv,
   providerConfigFromEnv,
   resolveProviderName,
@@ -88,6 +90,10 @@ export {
   ServiceError,
   SERVICE_ERROR_CODES,
   SERVICE_PROVIDER_NAMES,
+  type AppUser,
+  type AppUserRegistry,
+  type IdentifiableUser,
+  type OAuthRedirect,
   type ProviderCapabilities,
   type RequestContext,
   type ServiceErrorCode,

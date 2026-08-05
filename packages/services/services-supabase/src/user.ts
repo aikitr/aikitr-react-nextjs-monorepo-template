@@ -1,7 +1,7 @@
 import { mapProfileRow, TABLES, toProfileUpdate, type ProfileRow } from '@aikitr/database'
 import type { UserService } from '@aikitr/services-core'
 import { ServiceError } from '@aikitr/services-core'
-import type { Paginated, User, UserSortField } from '@aikitr/types'
+import type { Paginated, UserProfile, UserSortField } from '@aikitr/types'
 import { buildPageInfo } from '@aikitr/utils'
 
 import { SUPABASE_PROVIDER_NAME, type TypedSupabaseClient } from './client'
@@ -18,7 +18,9 @@ const SORT_COLUMNS: Record<UserSortField, keyof ProfileRow> = {
   lastSignInAt: 'last_sign_in_at',
 }
 
-export function createSupabaseUserService(client: TypedSupabaseClient): UserService {
+export function createSupabaseUserService(
+  client: TypedSupabaseClient
+): UserService<UserProfile> {
   const requireCurrentUserId = async (): Promise<string> => {
     const { data, error } = await client.auth.getUser()
     if (error) throw toServiceError(error, 'auth.getUser')
@@ -60,7 +62,7 @@ export function createSupabaseUserService(client: TypedSupabaseClient): UserServ
       return mapProfileRow(row)
     },
 
-    async list(query = {}, context): Promise<Paginated<User>> {
+    async list(query = {}, context): Promise<Paginated<UserProfile>> {
       const { from, to, page, pageSize } = toRange(query.page, query.pageSize)
 
       // `count: 'exact'` costs a second planner pass but the admin table needs

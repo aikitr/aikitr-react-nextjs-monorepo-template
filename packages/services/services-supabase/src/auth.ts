@@ -6,6 +6,7 @@ import type {
   OAuthProviderId,
   Session,
   Unsubscribe,
+  UserProfile,
   UUID,
 } from '@aikitr/types'
 import type { AuthChangeEvent, Provider } from '@supabase/supabase-js'
@@ -40,15 +41,21 @@ const AUTH_EVENT_MAP: Partial<Record<AuthChangeEvent, DomainAuthChangeEvent>> = 
   USER_UPDATED: 'USER_UPDATED',
 }
 
+/**
+ * Supabase's native user shape is `UserProfile`: `mapAuthUser` merges the auth
+ * record with the `profiles` row, so bio/jobTitle/company/timezone are always
+ * present. Declaring it here — instead of leaning on the contract default —
+ * is what lets a pinned app read those fields without a cast.
+ */
 export function createSupabaseAuthService(
   client: TypedSupabaseClient,
   config: SupabaseProviderConfig
-): AuthService {
+): AuthService<UserProfile> {
   /** Assemble the domain session: auth record + profile row + tenant scope. */
   const buildSession = async (
     supabaseSession: Parameters<typeof mapSession>[0],
     context?: Parameters<typeof fetchProfileRow>[2]
-  ): Promise<Session> => {
+  ): Promise<Session<UserProfile>> => {
     const profileRow = await fetchProfileRow(client, supabaseSession.user.id, context)
     const user = mapAuthUser(supabaseSession.user, profileRow)
     return mapSession(supabaseSession, user, user.currentTenantId)
@@ -125,7 +132,7 @@ export function createSupabaseAuthService(
       unwrapVoid(await client.auth.signOut(), 'auth.signOut')
     },
 
-    async register(input, context): Promise<RegisterResult> {
+    async register(input, context): Promise<RegisterResult<UserProfile>> {
       const { data, error } = await client.auth.signUp({
         email: input.email.trim().toLowerCase(),
         password: input.password,
@@ -216,7 +223,7 @@ export function createSupabaseAuthService(
       if (error) throw toServiceError(error, 'auth.updateUser')
     },
 
-    onAuthStateChange(listener: AuthStateListener): Unsubscribe {
+    onAuthStateChange(listener: AuthStateListener<UserProfile>): Unsubscribe {
       const { data } = client.auth.onAuthStateChange((event, supabaseSession) => {
         const domainEvent = AUTH_EVENT_MAP[event]
         if (!domainEvent) return // INITIAL_SESSION, PASSWORD_RECOVERY, MFA_CHALLENGE…

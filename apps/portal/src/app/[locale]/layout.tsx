@@ -1,5 +1,5 @@
 import { NextIntlClientProvider, hasLocale } from 'next-intl'
-import { getMessages, setRequestLocale } from 'next-intl/server'
+import { getMessages } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
@@ -32,11 +32,8 @@ export default async function LocaleLayout({
   const { locale } = await params
   if (!hasLocale(routing.locales, locale)) notFound()
 
-  // Required for static rendering of Server Components that read translations.
-  setRequestLocale(locale)
-
-  // `next-intl` reads the request locale set above. Pull the messages the
-  // client components (SiteHeader, etc.) need and hand them to the provider.
+  // Locale is resolved centrally in `i18n/request.ts` via the `requestLocale`
+  // segment value — no deprecated `setRequestLocale` call needed here.
   const messages = await getMessages()
 
   return (

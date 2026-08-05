@@ -1,5 +1,5 @@
 import { mapProfileRow, type ProfileRow } from '@aikitr/database'
-import type { Session, User, UserProfile, UUID } from '@aikitr/types'
+import type { Session, UserProfile, UUID } from '@aikitr/types'
 import type { Session as SupabaseSession, User as SupabaseUser } from '@supabase/supabase-js'
 
 /**
@@ -53,11 +53,17 @@ export function mapAuthUser(authUser: SupabaseUser, profile?: ProfileRow | null)
   }
 }
 
-export function mapSession(
+/**
+ * Wraps a Supabase session around whatever user shape the caller already
+ * built. Generic on purpose: token translation has nothing to do with the
+ * user model, so pinning it to one type would force every caller through a
+ * cast. Supabase's own auth service instantiates it as `UserProfile`.
+ */
+export function mapSession<TUser>(
   supabaseSession: SupabaseSession,
-  user: User,
+  user: TUser,
   tenantId: UUID | null
-): Session {
+): Session<TUser> {
   return {
     user,
     tenantId,

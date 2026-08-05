@@ -1,9 +1,9 @@
 import type { UserService } from '@aikitr/services-core'
-import type { Paginated, User } from '@aikitr/types'
+import type { Paginated } from '@aikitr/types'
 import { compact } from '@aikitr/utils'
 
 import { requestOptions, toSpringPaging, toSpringSort, type SelfhostedContext } from './client'
-import { mapPage, mapUserDTO, type SpringPage, type UserDTO } from './dto'
+import { mapPage, type SpringPage, type UserDTO } from './dto'
 import { call } from './errors'
 
 /**
@@ -12,32 +12,30 @@ import { call } from './errors'
  * The value of this file is not the endpoints; it is that `UserListQuery`
  * (pages, sorts, filters) is translated into Spring's own conventions
  * (zero-based `page`, `sort=field,dir`) in exactly one place.
+ *
+ * `TUser` is `UserDTO` — Spring's native wire user is surfaced as-is; the app
+ * consumes it directly rather than a flattened shared `User`.
  */
-export function createSelfhostedUserService(context: SelfhostedContext): UserService {
+export function createSelfhostedUserService(context: SelfhostedContext): UserService<UserDTO> {
   const { http } = context
 
   return {
     async getProfile(userId, ctx) {
       const path = userId ? `/users/${userId}/profile` : '/users/me/profile'
-      const dto = await call('users.getProfile', () => http.get<UserDTO>(path, requestOptions(ctx)))
-      return mapUserDTO(dto)
+      return call('users.getProfile', () => http.get<UserDTO>(path, requestOptions(ctx)))
     },
 
     async updateProfile(input, ctx) {
-      const dto = await call('users.updateProfile', () =>
+      return call('users.updateProfile', () =>
         http.patch<UserDTO>('/users/me/profile', compact({ ...input }), requestOptions(ctx))
       )
-      return mapUserDTO(dto)
     },
 
     async getById(id, ctx) {
-      const dto = await call('users.getById', () =>
-        http.get<UserDTO>(`/users/${id}`, requestOptions(ctx))
-      )
-      return mapUserDTO(dto)
+      return call('users.getById', () => http.get<UserDTO>(`/users/${id}`, requestOptions(ctx)))
     },
 
-    async list(query = {}, ctx): Promise<Paginated<User>> {
+    async list(query = {}, ctx): Promise<Paginated<UserDTO>> {
       const paging = toSpringPaging(query.page, query.pageSize)
       const filters = query.filters
 
@@ -59,11 +57,11 @@ export function createSelfhostedUserService(context: SelfhostedContext): UserSer
         })
       )
 
-      return mapPage(page, mapUserDTO)
+      return mapPage(page, (dto) => dto)
     },
 
     async create(input, ctx) {
-      const dto = await call('users.create', () =>
+      return call('users.create', () =>
         http.post<UserDTO>('/users', compact({ ...input }), {
           ...requestOptions(ctx),
           // Creating a user is not idempotent — never let the retry layer
@@ -72,7 +70,6 @@ export function createSelfhostedUserService(context: SelfhostedContext): UserSer
           headers: ctx?.idempotencyKey ? { 'Idempotency-Key': ctx.idempotencyKey } : undefined,
         })
       )
-      return mapUserDTO(dto)
     },
 
     async remove(id, ctx) {

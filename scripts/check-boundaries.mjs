@@ -138,6 +138,28 @@ for (const pkgPath of pkgFiles) {
   if (isApp) {
     const declared = pkg.aikitr?.serviceProviders ?? []
 
+    // 2c - exactly one backend per app.
+    //
+    // Two providers in one app means two user shapes, and the shared layers
+    // (`@aikitr/hooks`, `@aikitr/auth`) resolve `AppUser` to exactly one of
+    // them. The usual way this creeps in is "just add mock for local dev";
+    // point the real adapter at a local stub instead. Unit tests construct
+    // `createMockServices()` directly and never go through the registry, so
+    // they are unaffected.
+    if (declared.length === 0) {
+      errors.push(
+        `${rel}: app declares no provider. Add exactly one to "aikitr.serviceProviders" ` +
+          `and pin it with createServices({ provider: … }) in src/lib/services.ts.`
+      )
+    } else if (declared.length > 1) {
+      errors.push(
+        `${rel}: app declares ${declared.length} providers (${declared.join(', ')}). ` +
+          `An app pins exactly one backend — a second one makes the user type a union ` +
+          `that every read site has to re-narrow. For offline work, point the pinned ` +
+          `adapter at a local stub instead of swapping in another provider.`
+      )
+    }
+
     // 2a - package.json level.
     for (const dep of Object.keys(deps)) {
       if (PROVIDER_IMPORT_RE.test(dep)) {

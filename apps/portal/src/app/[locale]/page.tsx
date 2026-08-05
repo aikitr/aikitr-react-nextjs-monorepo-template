@@ -1,11 +1,9 @@
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from '@aikitr/ui'
-import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { getTranslations } from 'next-intl/server'
 
 import { createServerServices } from '~/lib/services'
 
-export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params
-  setRequestLocale(locale)
+export default async function HomePage() {
   const t = await getTranslations('home')
 
   /**

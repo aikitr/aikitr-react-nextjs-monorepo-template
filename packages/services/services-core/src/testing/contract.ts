@@ -1,11 +1,32 @@
+import type { User } from '@aikitr/types'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { isServiceError, type ServiceError } from '../errors'
 import type { ServiceProvider } from '../provider'
 
-export interface ProviderContractSetup {
+/**
+ * The **entire** shape this contract assumes about a provider's user type.
+ *
+ * Deliberately three fields, not thirty. The contract's job is to prove that
+ * an *identity capability* behaves the same everywhere — "logging in yields
+ * the account you asked for, and it is stable enough to correlate" — not to
+ * impose a shared domain model. A Spring `UserDTO`, a Supabase user and a
+ * Firebase record disagree about almost everything else (`attributes` vs
+ * `metadata`, `jobTitle` vs nothing at all) and they are *allowed* to.
+ *
+ * Widening this interface is how a capability contract quietly turns into the
+ * unified `BaseUser` we spent Phase 3 removing. Resist it: if a new assertion
+ * needs a fourth field, it probably belongs in that provider's own test file.
+ */
+export interface ContractUser {
+  readonly id: string
+  readonly email: string
+  readonly createdAt: string
+}
+
+export interface ProviderContractSetup<TUser extends ContractUser = User> {
   /** Build a fresh provider instance. Called once per suite. */
-  createProvider: () => ServiceProvider | Promise<ServiceProvider>
+  createProvider: () => ServiceProvider<TUser> | Promise<ServiceProvider<TUser>>
   /** Credentials of a user that exists in the fixture/backend. */
   knownUser: { email: string; password: string }
   /** Skip groups a provider legitimately cannot satisfy (e.g. no payments yet). */
@@ -24,12 +45,19 @@ export interface ProviderContractSetup {
  *   knownUser: { email: 'demo@aikitr.dev', password: 'demo-password' },
  * })
  * ```
+ *
+ * `TUser` is inferred from `createProvider`, so a provider that returns its
+ * backend-native user (`createSelfhostedServices` → `ServiceProvider<UserDTO>`)
+ * is checked against the contract *as itself*, with no mapping step in between.
  */
-export function describeProviderContract(name: string, setup: ProviderContractSetup): void {
+export function describeProviderContract<TUser extends ContractUser = User>(
+  name: string,
+  setup: ProviderContractSetup<TUser>
+): void {
   const skip = new Set(setup.skip ?? [])
 
   describe(`service provider contract: ${name}`, () => {
-    let provider: ServiceProvider
+    let provider: ServiceProvider<TUser>
 
     beforeAll(async () => {
       provider = await setup.createProvider()

@@ -1,5 +1,10 @@
-import { ServiceError, isServiceError, type RequestContext } from '@aikitr/services-core'
-import type { Services } from '@aikitr/services'
+import {
+  ServiceError,
+  isServiceError,
+  type AppUser,
+  type RequestContext,
+  type Services,
+} from '@aikitr/services'
 import type { PermissionKey, Session, SystemRoleName } from '@aikitr/types'
 
 import { can, roleAtLeast } from './permissions'
@@ -45,7 +50,7 @@ function toContext(options: ServerSessionOptions = {}): RequestContext | undefin
 export async function getServerSession(
   services: Services,
   options: ServerSessionOptions = {}
-): Promise<Session | null> {
+): Promise<Session<AppUser> | null> {
   try {
     return await services.auth.getSession(toContext(options))
   } catch (caught) {
@@ -63,7 +68,7 @@ export async function getServerSession(
 export async function requireServerSession(
   services: Services,
   options: ServerSessionOptions = {}
-): Promise<Session> {
+): Promise<Session<AppUser>> {
   const session = await getServerSession(services, options)
   if (!session) throw ServiceError.unauthenticated('This page requires a signed-in user.')
   return session
@@ -73,11 +78,20 @@ export interface RequireAccessOptions extends ServerSessionOptions {
   permission?: PermissionKey
   minimumRole?: SystemRoleName
   /** Override how the role is derived; mirrors `AuthProvider.resolveRole`. */
-  resolveRole?: (session: Session) => SystemRoleName | null
+  resolveRole?: (session: Session<AppUser>) => SystemRoleName | null
 }
 
-function defaultServerResolveRole(session: Session): SystemRoleName | null {
-  const raw = session.user.metadata['role']
+function defaultServerResolveRole(session: Session<AppUser>): SystemRoleName | null {
+  const user: unknown = session?.user
+  if (typeof user !== 'object' || user === null) return null
+
+  // Structural probe, not a typed access: backends keep the role in different
+  // places (Supabase `metadata.role`, Spring `attributes.role`). Mirrors the
+  // client-side `defaultResolveRole` so the server and client agree by default.
+  const metadata = (user as { metadata?: unknown }).metadata
+  if (typeof metadata !== 'object' || metadata === null) return null
+
+  const raw = (metadata as Record<string, unknown>)['role']
   return typeof raw === 'string' &&
     (['owner', 'admin', 'member', 'viewer'] as string[]).includes(raw)
     ? (raw as SystemRoleName)
@@ -94,7 +108,7 @@ function defaultServerResolveRole(session: Session): SystemRoleName | null {
 export async function requireAccess(
   services: Services,
   options: RequireAccessOptions = {}
-): Promise<Session> {
+): Promise<Session<AppUser>> {
   const session = await requireServerSession(services, options)
   const resolve = options.resolveRole ?? defaultServerResolveRole
   const role = resolve(session)

@@ -3,6 +3,7 @@ import type {
   ProviderCapabilities,
   ServiceProvider,
 } from '@aikitr/services-core'
+import type { UserProfile } from '@aikitr/types'
 
 import { FIREBASE_PROVIDER_NAME, toServiceError } from './errors'
 import {
@@ -54,7 +55,9 @@ const CAPABILITIES: ProviderCapabilities = {
  *
  * See `stubs.ts` for the per-method mapping to Firebase primitives.
  */
-export function createFirebaseServices(config: FirebaseProviderConfig = {}): ServiceProvider {
+export function createFirebaseServices(
+  config: FirebaseProviderConfig = {}
+): ServiceProvider<UserProfile> {
   const context: FirebaseStubContext = { logger: config.logger }
 
   config.logger?.warn(

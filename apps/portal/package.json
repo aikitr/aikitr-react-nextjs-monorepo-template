@@ -5,8 +5,7 @@
   "type": "module",
   "aikitr": {
     "serviceProviders": [
-      "supabase",
-      "mock"
+      "supabase"
     ]
   },
   "scripts": {
