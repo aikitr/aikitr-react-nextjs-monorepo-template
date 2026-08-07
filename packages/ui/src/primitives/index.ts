@@ -2,7 +2,7 @@
  * Primitives — thin, unopinionated building blocks.
  *
  * Rule of thumb: a primitive knows about markup and tokens, never about
- * `@aikitr/services`, routing, or data fetching. Anything that needs those
+ * `@aikitr/api-client`, routing, or data fetching. Anything that needs those
  * belongs in `../composites`.
  */
 export * from './accordion'

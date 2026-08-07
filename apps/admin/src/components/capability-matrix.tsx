@@ -1,13 +1,13 @@
-import type { ProviderCapabilities } from '@aikitr/services-core'
+import type { Capabilities } from '@aikitr/api-client'
 import { Check, Minus } from 'lucide-react'
 import { getTranslations } from 'next-intl/server'
 
 /**
  * Renders `services.capabilities` as a checklist.
  *
- * Importing `ProviderCapabilities` from `@aikitr/services-core` is allowed — it
- * is the *contract*, not an implementation. Importing `@aikitr/services-supabase`
- * here would be rejected by both boundary guards.
+ * Importing `Capabilities` from `@aikitr/api-client` is allowed — it is the
+ * *contract*, not the implementation. Importing the Spring Cloud implementation
+ * (`@aikitr/api-client/spring`) here would be rejected by both boundary guards.
  *
  * A Server Component with no `'use client'`: it renders once and never needs
  * interactivity, so it costs zero client JS.
@@ -19,13 +19,9 @@ const KEYS = [
   'multiTenancy',
   'hostedBillingPortal',
   'rowLevelSecurity',
-] as const satisfies ReadonlyArray<keyof ProviderCapabilities>
+] as const satisfies ReadonlyArray<keyof Capabilities>
 
-export async function CapabilityMatrix({
-  capabilities,
-}: {
-  capabilities: ProviderCapabilities
-}) {
+export async function CapabilityMatrix({ capabilities }: { capabilities: Capabilities }) {
   const t = await getTranslations('capabilities')
 
   return (

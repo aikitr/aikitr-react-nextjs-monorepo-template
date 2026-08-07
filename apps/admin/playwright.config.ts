@@ -4,11 +4,12 @@ const PORT = 3001
 const baseURL = process.env['E2E_BASE_URL'] ?? `http://127.0.0.1:${PORT}`
 
 /**
- * Admin ships with the self-hosted provider, but E2E runs on `mock`.
+ * E2E targets the single, pinned Spring Cloud backend.
  *
- * That is the point being demonstrated: the specs below never mention Spring,
- * yet they are the same journeys an operator performs against the real
- * gateway. Wire-level behaviour is covered by the self-hosted contract suite.
+ * The composition root builds a Spring client from `NEXT_PUBLIC_API_BASE_URL`,
+ * so E2E needs a running gateway (or a WireMock / MSW stub) at that URL — there is
+ * no in-memory mock backend anymore. Point it via `NEXT_PUBLIC_API_BASE_URL`, or run
+ * the app and tests against an already-running instance with `E2E_BASE_URL`.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -33,6 +34,9 @@ export default defineConfig({
         url: baseURL,
         reuseExistingServer: !process.env['CI'],
         timeout: 180_000,
-        env: { NEXT_PUBLIC_SERVICE_PROVIDER: 'mock' },
+        env: {
+          NEXT_PUBLIC_API_BASE_URL:
+            process.env['NEXT_PUBLIC_API_BASE_URL'] ?? 'http://127.0.0.1:8080',
+        },
       },
 })

@@ -2,7 +2,7 @@
 
 import { RequireAuth } from '@aikitr/auth'
 import { useProfile, useUpdateProfile } from '@aikitr/hooks/query'
-import { isServiceError, ServiceError } from '@aikitr/services-core'
+import { isServiceError, ServiceError } from '@aikitr/errors'
 import {
   applyFieldViolations,
   Button,

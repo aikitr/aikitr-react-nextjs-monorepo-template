@@ -9,8 +9,8 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query'
 
-import { useServices } from '@aikitr/services/react'
-import type { ServiceError } from '@aikitr/services-core'
+import type { ServiceError } from '@aikitr/api-client'
+import { useServices } from '@aikitr/auth'
 import type { Notification, NotificationListQuery, Paginated, UUID } from '@aikitr/types'
 
 import { queryKeys } from './query-keys'
@@ -50,10 +50,13 @@ export function useMarkNotificationRead(): UseMutationResult<void, ServiceError,
 }
 
 /**
- * Live notifications, when the provider supports them.
+ * Live notifications, when the deployment supports them.
  *
- * Supabase pushes over Realtime; the Spring provider falls back to polling —
- * and this hook does not care which, because both honour the same contract.
+ * The Spring gateway streams over Server-Sent Events when the realtime
+ * capability is enabled; when it is not, `services.notification.subscribe` is
+ * absent and this hook is a no-op. The caller never branches on a backend name
+ * — it reads `capabilities.realtime` (or simply calls this hook and lets it
+ * decide).
  */
 export function useNotificationStream(enabled = true): void {
   const services = useServices()

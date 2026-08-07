@@ -24,7 +24,7 @@ import { useTranslations } from 'next-intl'
 import * as React from 'react'
 
 const ROLES = (Object.keys(ROLE_RANK) as SystemRoleName[]).sort(
-  (a, b) => ROLE_RANK[a] - ROLE_RANK[b],
+  (a, b) => ROLE_RANK[a] - ROLE_RANK[b]
 )
 
 /**
@@ -93,7 +93,7 @@ export function AccessExplorer() {
                   </TableCell>
                   {ROLES.map((r) => {
                     const granted = ROLE_PERMISSIONS[r].filter((permission: PermissionKey) =>
-                      permission.startsWith(`${resource}:`),
+                      permission.startsWith(`${resource}:`)
                     )
                     const manages = granted.includes(`${resource}:manage` as PermissionKey)
                     return (
@@ -110,9 +110,7 @@ export function AccessExplorer() {
                         ) : (
                           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                             <Check className="size-3.5 text-success" aria-hidden="true" />
-                            {granted
-                              .map((permission) => permission.split(':')[1])
-                              .join(' · ')}
+                            {granted.map((permission) => permission.split(':')[1]).join(' · ')}
                           </span>
                         )}
                       </TableCell>

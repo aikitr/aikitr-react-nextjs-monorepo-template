@@ -1,6 +1,6 @@
 'use client'
 
-import { useServices } from '@aikitr/services/react'
+import { useServices } from '@aikitr/auth'
 import { Badge, Tooltip, TooltipContent, TooltipTrigger } from '@aikitr/ui'
 import { Radio, RefreshCw } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -12,13 +12,11 @@ import { useTranslations } from 'next-intl'
  * if (services.capabilities.realtime) { … }
  * ```
  *
- * That single branch is the difference between "this template supports
- * multiple backends" and "this template supports multiple backends as long as
- * they all behave like Supabase". Firebase's scaffold reports
- * `realtime: false`; Supabase reports false too when
- * `NEXT_PUBLIC_DISABLE_REALTIME=true`. In both cases the app keeps working and
- * says out loud that it is polling — silent staleness is the failure mode
- * users cannot debug.
+ * That single branch is the difference between an app that assumes push delivery
+ * and one that feature-detects it. The self-hosted provider reports
+ * `realtime: true` (Server-Sent Events); if a future provider lacks push, this
+ * badge flips to "Polling" and the feeds fall back to interval refetch — silent
+ * staleness is the failure mode users cannot debug.
  */
 export function RealtimeIndicator() {
   const t = useTranslations('shell.realtime')

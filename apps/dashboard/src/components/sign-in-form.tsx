@@ -1,8 +1,8 @@
 'use client'
 
 import { useAuth } from '@aikitr/auth'
-import { useServices } from '@aikitr/services/react'
-import { isServiceError } from '@aikitr/services-core'
+import { useServices } from '@aikitr/auth'
+import { isServiceError } from '@aikitr/errors'
 import type { OAuthProviderId } from '@aikitr/types'
 import {
   Alert,
@@ -27,8 +27,8 @@ import * as React from 'react'
  * Sign-in with capability-driven OAuth buttons.
  *
  * `capabilities.oauthProviders` is what decides which buttons render — not a
- * hard-coded list, and certainly not `if (provider === 'supabase')`. Point the
- * app at a Spring backend that only speaks GitHub and the Google button
+ * hard-coded list, and certainly not a hard-coded `if (provider === …)`. Point
+ * the pinned self-hosted gateway at GitHub-only and the Google button
  * disappears on its own.
  */
 export function SignInForm() {
@@ -63,8 +63,8 @@ export function SignInForm() {
     setFailure(null)
     try {
       const redirect = await loginWithOAuth({ provider })
-      // Providers differ: Supabase hands back a URL to visit, Spring may have
-      // already redirected. The contract normalises both into `{ url }`.
+      // Adapters can differ: the self-hosted provider hands back a redirect URL to
+      // follow. The contract normalises it into `{ url }`.
       if (redirect.url) window.location.assign(redirect.url)
     } catch (error) {
       if (isServiceError(error) && error.code === 'NOT_IMPLEMENTED') {

@@ -64,12 +64,12 @@ export const useUiStore = create<UiState>()(
     {
       name: 'aikitr.dashboard.ui',
       storage: createJSONStorage(() =>
-        typeof window !== 'undefined' ? window.localStorage : noopStorage,
+        typeof window !== 'undefined' ? window.localStorage : noopStorage
       ),
       // Only persist preferences, never anything derived from the backend.
       partialize: (state) => ({ density: state.density, unreadOnly: state.unreadOnly }),
-    },
-  ),
+    }
+  )
 )
 
 /**

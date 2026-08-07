@@ -49,7 +49,9 @@ export function SiteHeader() {
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="icon" aria-label={t('account')}>
                   <Avatar>
-                    <AvatarFallback>{initialsFrom(user?.displayName ?? user?.email)}</AvatarFallback>
+                    <AvatarFallback>
+                      {initialsFrom(user?.displayName ?? user?.email)}
+                    </AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>

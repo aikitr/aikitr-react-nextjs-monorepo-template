@@ -1,18 +1,18 @@
 'use client'
 
-import { AuthProvider, type AppSession } from './auth-context'
-import { ServicesProvider } from '@aikitr/services/react'
-import { isServiceError } from '@aikitr/services'
-import type { ServiceProvider } from '@aikitr/services'
+import { isServiceError, type ServiceProvider } from '@aikitr/api-client'
+import type { PermissionKey, Session, SystemRoleName } from '@aikitr/types'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import type { PermissionKey, SystemRoleName } from '@aikitr/types'
 import * as React from 'react'
+
+import { AuthProvider } from './auth-context'
+import { ServicesProvider } from './services-context'
 
 export interface AppProvidersProps {
   services: ServiceProvider
   children: React.ReactNode
-  initialSession?: AppSession | null
+  initialSession?: Session | null
   /**
    * Override the default signed-out behaviour. The default clears the React
    * Query cache (server state belongs to the session that fetched it, so a
@@ -25,7 +25,7 @@ export interface AppProvidersProps {
   /** Refetch on window focus. Defaults to false (matches portal/dashboard). */
   refetchOnWindowFocus?: boolean
   /** How to derive a role from the session (mirrors `AuthProvider.resolveRole`). */
-  resolveRole?: (session: AppSession | null) => SystemRoleName | null
+  resolveRole?: (session: Session | null) => SystemRoleName | null
   /** Extra permissions from a custom role, merged over the system role. */
   extraPermissions?: readonly PermissionKey[]
 }
@@ -33,16 +33,13 @@ export interface AppProvidersProps {
 /**
  * The provider stack every app renders once, near the root.
  *
- * This is the *runtime* shared by all three apps — `AuthProvider`,
- * `ServicesProvider` and the React Query client are compiled once and reused.
- * The *types* (what `AppSession.user` is) are pinned per app via the
- * `AppUserRegistry` augmentation in each app's `~/lib/services`.
- *
- * The only app-specific inputs are the `services` instance (built in the
- * composition root) and, where a backend keeps the role somewhere unusual,
- * `resolveRole`. Everything else — retry policy, cache lifetime, the
- * signed-out cache purge — lives here as a single source of truth, so a change
- * to the strategy no longer has to be copied across three files.
+ * This is the runtime shared by all three apps — `ServicesProvider`,
+ * `AuthProvider` and the React Query client are compiled once and reused. The
+ * only app-specific input is the `services` instance built in that app's
+ * composition root (`src/lib/services.ts`); everything else — retry policy,
+ * cache lifetime, the signed-out cache purge — lives here as a single source
+ * of truth, so a change to the strategy no longer has to be copied across
+ * three files.
  */
 export function AppProviders({
   services,
@@ -68,7 +65,7 @@ export function AppProviders({
           },
           mutations: { retry: false },
         },
-      }),
+      })
   )
 
   const handleSignedOut = React.useCallback(
@@ -83,7 +80,7 @@ export function AppProviders({
       }
       router.replace(reason === 'session-expired' ? '/login?expired=1' : '/login')
     },
-    [queryClient, router, onSignedOut],
+    [queryClient, router, onSignedOut]
   )
 
   return (
@@ -92,8 +89,11 @@ export function AppProviders({
         <AuthProvider
           initialSession={initialSession ?? null}
           onSignedOut={handleSignedOut}
-          resolveRole={resolveRole}
-          extraPermissions={extraPermissions}
+          // Spread rather than pass `undefined`: `exactOptionalPropertyTypes`
+          // makes `resolveRole={undefined}` a type error, and passing it would
+          // also shadow `AuthProvider`'s own default.
+          {...(resolveRole ? { resolveRole } : {})}
+          {...(extraPermissions ? { extraPermissions } : {})}
         >
           {children}
         </AuthProvider>

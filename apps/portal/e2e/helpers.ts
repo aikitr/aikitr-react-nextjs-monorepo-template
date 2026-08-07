@@ -1,8 +1,8 @@
 import { expect, type Page } from '@playwright/test'
 
 /**
- * The mock provider's seeded account. Kept in one place so a change to
- * `packages/services/services-mock/src/store.ts` breaks one file, not twelve.
+ * The seeded account on the self-hosted backend. Kept in one place so a change
+ * to the gateway's seed data breaks one file, not twelve.
  */
 export const DEMO = {
   email: 'demo@aikitr.dev',

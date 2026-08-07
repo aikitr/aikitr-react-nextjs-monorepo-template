@@ -20,9 +20,10 @@ import { Button } from '../primitives/button'
 /**
  * The payoff of the shared error vocabulary.
  *
- * This component branches on `ServiceError.code` — never on an HTTP status, a
- * Postgres error number, or `provider === 'supabase'`. Swap the backend and
- * this file does not change.
+ * This component branches on `ServiceError.code` — never on an HTTP status or
+ * a gateway-specific `ProblemDetail.type` URI. Change how the Spring gateway
+ * reports a failure and only the adapter's `toServiceError` moves; this file
+ * does not.
  */
 
 export interface ErrorPresentation {
@@ -105,7 +106,7 @@ export const DEFAULT_ERROR_PRESENTATION: Record<ServiceErrorCode, ErrorPresentat
 /** Resolve any thrown value to a presentable shape. */
 export function describeError(
   error: unknown,
-  overrides?: Partial<Record<ServiceErrorCode, Partial<ErrorPresentation>>>,
+  overrides?: Partial<Record<ServiceErrorCode, Partial<ErrorPresentation>>>
 ): ErrorPresentation & { code: ServiceErrorCode; serviceError: ServiceError | null } {
   const serviceError = isServiceError(error) ? error : null
   const code: ServiceErrorCode = serviceError?.code ?? 'UNKNOWN'
@@ -138,7 +139,13 @@ export function ErrorState({
   className,
   ...props
 }: ErrorStateProps) {
-  const { title, description, icon: Icon, retryable, serviceError } = describeError(error, overrides)
+  const {
+    title,
+    description,
+    icon: Icon,
+    retryable,
+    serviceError,
+  } = describeError(error, overrides)
   const rawMessage = serviceError?.message ?? (error instanceof Error ? error.message : null)
 
   return (
@@ -146,7 +153,7 @@ export function ErrorState({
       role="alert"
       className={cn(
         'flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border p-8 text-center',
-        className,
+        className
       )}
       {...props}
     >

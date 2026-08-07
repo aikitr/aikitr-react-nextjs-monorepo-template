@@ -1,7 +1,7 @@
 'use client'
 
 import { useAuth } from '@aikitr/auth'
-import { isServiceError } from '@aikitr/services-core'
+import { isServiceError } from '@aikitr/errors'
 import {
   Alert,
   AlertDescription,
@@ -63,11 +63,9 @@ export function LoginForm() {
       /**
        * Field-level violations are bound to inputs; anything else becomes a
        * banner. Both paths read `ServiceError`, so this code is identical
-       * whether GoTrue, Spring Security or the mock store rejected us.
+       * regardless of how the Spring Security backend rejected us.
        */
-      const bound = isServiceError(error)
-        ? applyFieldViolations(form, error.violations)
-        : false
+      const bound = isServiceError(error) ? applyFieldViolations(form, error.violations) : false
       if (!bound) setFormError(error)
     }
   })
@@ -98,7 +96,12 @@ export function LoginForm() {
                 <FormItem>
                   <FormLabel required>{t('email')}</FormLabel>
                   <FormControl>
-                    <Input type="email" autoComplete="email" placeholder="you@example.com" {...field} />
+                    <Input
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

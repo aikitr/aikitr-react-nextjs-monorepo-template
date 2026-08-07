@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useCreateUser } from '@aikitr/hooks'
-import { isServiceError } from '@aikitr/services-core'
+import { isServiceError } from '@aikitr/errors'
 import {
   applyFieldViolations,
   Button,

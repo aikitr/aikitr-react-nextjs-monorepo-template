@@ -1,7 +1,7 @@
 'use client'
 
 import { useNotifications, useUnreadNotificationCount, useUsers } from '@aikitr/hooks'
-import { useServices } from '@aikitr/services/react'
+import { useServices } from '@aikitr/auth'
 import {
   Card,
   CardContent,

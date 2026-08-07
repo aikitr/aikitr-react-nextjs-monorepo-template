@@ -4,16 +4,17 @@ const PORT = 3000
 const baseURL = process.env['E2E_BASE_URL'] ?? `http://127.0.0.1:${PORT}`
 
 /**
- * E2E runs against the **mock provider**, always.
+ * E2E targets the single, pinned Spring Cloud backend.
  *
- * That is a deliberate architectural statement, not a shortcut. These specs
- * assert application behaviour — routing, forms, i18n, error rendering — which
- * the adapter pattern guarantees is identical on every backend. Pointing them
- * at Supabase would test Supabase's uptime instead, and would make the suite
- * non-deterministic and slow.
+ * The composition root builds a Spring client from `NEXT_PUBLIC_API_BASE_URL`,
+ * so E2E needs a running gateway (or a WireMock / MSW stub) at that URL — there is
+ * no in-memory mock backend anymore. Point it via `NEXT_PUBLIC_API_BASE_URL`, or run
+ * the app and tests against an already-running instance with `E2E_BASE_URL`.
  *
- * Provider-specific behaviour is covered one layer down, by the shared
- * contract suite in `packages/services/* /src/__tests__/contract.test.ts`.
+ * These specs assert *application* behaviour (routing, forms, i18n, error rendering),
+ * which is why they go through the UI rather than the adapter. Wire-level behaviour —
+ * DTO mapping, `ProblemDetail` → `ServiceError` translation, token refresh — is covered
+ * by the contract suite in `packages/api-client/src/spring/__tests__/contract.test.ts`.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -45,8 +46,8 @@ export default defineConfig({
         reuseExistingServer: !process.env['CI'],
         timeout: 180_000,
         env: {
-          // The whole point: no Supabase project, no Spring backend, no secrets.
-          NEXT_PUBLIC_SERVICE_PROVIDER: 'mock',
+          NEXT_PUBLIC_API_BASE_URL:
+            process.env['NEXT_PUBLIC_API_BASE_URL'] ?? 'http://127.0.0.1:8080',
         },
       },
 })

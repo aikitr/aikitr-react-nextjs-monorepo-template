@@ -2,8 +2,8 @@
 
 import { useMutation, useQueryClient, type UseMutationResult } from '@tanstack/react-query'
 
-import { useServices } from '@aikitr/services/react'
-import type { ServiceError } from '@aikitr/services-core'
+import type { ServiceError } from '@aikitr/api-client'
+import { useServices } from '@aikitr/auth'
 import type { StoredFile, UploadFileInput } from '@aikitr/types'
 
 import { queryKeys } from './query-keys'

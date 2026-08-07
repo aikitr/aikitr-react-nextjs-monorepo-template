@@ -15,13 +15,9 @@
     "subtitle": "What the currently configured backend can and cannot do.",
     "yes": "Yes",
     "no": "No",
-    "degraded": {
-      "title": "Realtime is not available on this provider",
-      "description": "Notification streams fall back to polling. The UI is unchanged — `useNotificationStream` simply becomes a no-op and React Query refetches on an interval instead."
-    },
     "provider": {
       "title": "Service provider",
-      "description": "Selected by NEXT_PUBLIC_SERVICE_PROVIDER and wired in src/lib/services.ts.",
+      "description": "Pinned to the self-hosted Spring Cloud backend in src/lib/services.ts.",
       "active": "Active provider",
       "oauth": "OAuth providers",
       "rls": "Row-level security",
@@ -44,7 +40,7 @@
   },
   "users": {
     "title": "Users",
-    "subtitle": "Every row comes from services.user.list() — the same call the portal makes against Supabase.",
+    "subtitle": "Every row comes from services.user.list() — the same call the portal makes against the self-hosted backend.",
     "searchPlaceholder": "Search by name or email",
     "forbidden": "Your role does not include user:read.",
     "columns": {
@@ -92,7 +88,7 @@
     "none": "no access",
     "notice": {
       "title": "This table is UX, not security",
-      "description": "Every rule here is re-evaluated by the backend — Postgres RLS on Supabase, @PreAuthorize on Spring. Editing it in devtools reveals buttons; it does not grant access."
+      "description": "Every rule here is re-evaluated by the backend — enforced by Spring Security's @PreAuthorize. Editing it in devtools reveals buttons; it does not grant access."
     }
   },
   "login": {

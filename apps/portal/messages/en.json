@@ -9,9 +9,9 @@
   },
   "home": {
     "title": "One frontend. Any backend.",
-    "subtitle": "Every feature in this app talks to services.* — an interface, not an SDK. Swapping Supabase for a Spring Boot API is an environment variable, not a rewrite.",
+    "subtitle": "Every feature in this app talks to services.* — an interface, not an SDK. This app ships wired to the self-hosted Spring Cloud API; the backend is a compile-time choice, not a rewrite.",
     "activeProvider": "Active provider",
-    "providerHint": "Detected from NEXT_PUBLIC_SERVICE_PROVIDER. Capabilities below come from the provider itself — the UI feature-detects instead of hard-coding backend names.",
+    "providerHint": "The provider is pinned in this app's composition root (src/lib/services.ts). Capabilities below come from the provider itself — the UI feature-detects instead of hard-coding backend names.",
     "pillars": {
       "adapter": {
         "title": "Adapter pattern",

@@ -1,18 +1,18 @@
 'use client'
 
-import { AppProviders, type AppSession } from '@aikitr/auth'
-import { getClientServices } from '~/lib/services'
-import { resolveAdminRole } from '~/lib/resolve-role'
+import { AppProviders } from '@aikitr/auth'
+import type { Session } from '@aikitr/types'
 import * as React from 'react'
+
+import { getClientServices } from '~/lib/services'
 
 /**
  * Thin composition-root wrapper.
  *
- * `AppProviders` (in `@aikitr/auth`) owns the provider stack — `ServicesProvider`
- * > `QueryClientProvider` > `AuthProvider` — and the query cache policy. This
- * file only names the backend (`getClientServices`) and the one app-specific
- * fact `AppProviders` cannot know: Spring Boot keeps the role in the DTO's
- * `attributes`, so we hand it `resolveAdminRole` (see `~/lib/resolve-role`).
+ * `AppProviders` (in `@aikitr/auth`) owns the provider stack —
+ * `ServicesProvider` > `QueryClientProvider` > `AuthProvider` — and the query
+ * cache policy. This file only supplies the instance built in `~/lib/services`
+ * and the two knobs that are genuinely app-specific.
  *
  * The back-office edits data other operators are looking at, so its query cache
  * is deliberately tighter than the portal's (`staleTime` 10s, refetch on focus).
@@ -22,7 +22,7 @@ export function Providers({
   initialSession,
 }: {
   children: React.ReactNode
-  initialSession?: AppSession | null
+  initialSession?: Session | null
 }) {
   const services = React.useMemo(() => getClientServices(), [])
 
@@ -30,7 +30,6 @@ export function Providers({
     <AppProviders
       services={services}
       initialSession={initialSession ?? null}
-      resolveRole={resolveAdminRole}
       staleTime={10_000}
       refetchOnWindowFocus
     >

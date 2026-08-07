@@ -9,9 +9,9 @@
   },
   "home": {
     "title": "一套前端，任意后端。",
-    "subtitle": "应用中的每个功能只与 services.* 对话——那是接口，不是 SDK。把 Supabase 换成 Spring Boot，只需改一个环境变量，而不是重写。",
+    "subtitle": "应用中的每个功能只与 services.* 对话——那是接口，不是 SDK。本应用默认接入自建的 Spring Cloud 服务，后端是编译期选定的，而不是重写。",
     "activeProvider": "当前 Provider",
-    "providerHint": "由 NEXT_PUBLIC_SERVICE_PROVIDER 推断。下方能力标签来自 Provider 自身——界面做的是特性检测，而不是硬编码后端名称。",
+    "providerHint": "Provider 在本应用的组合根（src/lib/services.ts）中编译期钉死。下方能力标签来自 Provider 自身——界面做的是特性检测，而不是硬编码后端名称。",
     "pillars": {
       "adapter": {
         "title": "适配器模式",

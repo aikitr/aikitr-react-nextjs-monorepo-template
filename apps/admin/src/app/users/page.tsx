@@ -1,10 +1,9 @@
-import { getServerSession } from '@aikitr/auth/server'
+import { getServerSession, resolveSessionRole } from '@aikitr/auth/server'
 import { roleAtLeast } from '@aikitr/auth/permissions'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 
 import { UsersAdmin } from '~/components/users-admin'
-import { resolveAdminRole } from '~/lib/resolve-role'
 import { createServerServices } from '~/lib/services'
 
 export const metadata: Metadata = { title: 'Users' }
@@ -21,7 +20,7 @@ export default async function UsersPage() {
   const services = createServerServices()
   const session = await getServerSession(services)
   if (!session) redirect('/login')
-  if (!roleAtLeast(resolveAdminRole(session), 'admin')) redirect('/login?expired=1')
+  if (!roleAtLeast(resolveSessionRole(session), 'admin')) redirect('/login?expired=1')
 
   return <UsersAdmin />
 }

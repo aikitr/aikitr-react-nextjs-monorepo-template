@@ -1,68 +1,25 @@
 /**
  * ─────────────────────────────────────────────────────────────────────────────
- *  COMPOSITION ROOT — the only file in this app that names a backend.
+ *  COMPOSITION ROOT — the only file in this app allowed to import the adapter.
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * `apps/admin` runs on the **self-hosted** provider (a Spring Boot REST API),
- * while `apps/portal` and `apps/dashboard` run on Supabase. They share every
- * hook, every component and every page-level pattern; the difference lives
- * entirely in these files. That is the strongest available proof that the
- * adapter layer is real and not decorative.
+ * Everything else in `apps/admin` imports `@aikitr/api-client` (interfaces) or
+ * `@aikitr/auth` (`useServices()`), never `@aikitr/api-client/spring`. That is
+ * what keeps HTTP, tokens and endpoint strings out of the component tree — and
+ * it is enforced, not merely documented:
  *
- * ## One app, one backend
+ *   - ESLint  `businessBoundariesExempt` in `@aikitr/eslint-config/boundaries`
+ *   - Runtime `scripts/check-boundaries.mjs` (source scan)
  *
- * The provider is **pinned at compile time**, not read from the environment.
- * `createServicesFromEnv` would return `ServiceProvider<UserDTO | UserProfile>`
- * — the honest type for a runtime choice — and every downstream read would
- * need re-narrowing. Pinning it here gives the whole app `UserDTO` with no
- * casts. `assertPinnedProvider` turns a stale `NEXT_PUBLIC_SERVICE_PROVIDER`
- * into a boot-time error instead of a silently ignored variable.
- *
- * Offline / CI development does **not** switch to the mock provider: that
- * would be a second backend in one app, with a different user shape. Point
- * `NEXT_PUBLIC_API_BASE_URL` at a local stub (MSW, WireMock, `spring-boot:run`
- * with an in-memory profile) instead — same adapter, same types, same code
- * path that ships.
- *
- * Both boundary guards single this path out by name:
- *   - ESLint  `compositionRootException` in @aikitr/eslint-config/boundaries
- *   - Runtime `scripts/check-boundaries.mjs` (source scan, rule 2b/2c)
+ * Point `NEXT_PUBLIC_API_BASE_URL` at a running Spring Cloud gateway (or a
+ * WireMock / MSW stub) for local development.
  */
+import type { ServiceProvider } from '@aikitr/api-client'
 import {
-  assertPinnedProvider,
-  createServices,
+  createSpringServices,
   getBrowserServices,
-  selfhostedConfigFromEnv,
-  type ServiceProvider,
-} from '@aikitr/services'
-import { selfhostedProvider, type UserDTO } from '@aikitr/services/selfhosted'
-
-/**
- * Register this app's backend-native user with the shared layers.
- *
- * `@aikitr/hooks` and `@aikitr/auth` are compiled once for all three apps, so
- * they speak `AppUser` rather than any concrete shape. This augmentation is
- * what resolves `AppUser` to Spring's `UserDTO` *inside this app's `tsc`
- * program only* — `apps/portal` resolves the very same sources to
- * `UserProfile`. It lives here, next to the `provider: 'selfhosted'` literal,
- * because these two statements have to agree: if they drift, `build()` below
- * stops satisfying its own return type.
- *
- * Consequences worth knowing: `UserDTO.status` is an unvalidated `string`
- * (Spring's wire format), and there is no `metadata` — the role lives in
- * `attributes`. Components narrow it; nothing maps it behind your back.
- */
-declare module '@aikitr/services-core' {
-  interface AppUserRegistry {
-    user: UserDTO
-  }
-}
-
-/** Re-exported so app code can name the type without reaching for a provider subpath. */
-export type AdminUser = UserDTO
-
-/** The single provider compiled into this bundle. */
-const registry = [selfhostedProvider]
+  type SpringProviderConfig,
+} from '@aikitr/api-client/spring'
 
 /**
  * ⚠️ Next.js inlines `process.env.NEXT_PUBLIC_*` only for *statically visible*
@@ -70,21 +27,24 @@ const registry = [selfhostedProvider]
  */
 function publicEnv(): Record<string, string | undefined> {
   return {
-    NEXT_PUBLIC_SERVICE_PROVIDER: process.env.NEXT_PUBLIC_SERVICE_PROVIDER,
     NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
     NEXT_PUBLIC_API_TIMEOUT_MS: process.env.NEXT_PUBLIC_API_TIMEOUT_MS,
   }
 }
 
-function build(): ServiceProvider {
-  const env = publicEnv()
-  assertPinnedProvider('selfhosted', { env })
+function buildConfig(env: Record<string, string | undefined>): SpringProviderConfig {
+  const config: SpringProviderConfig = {
+    baseUrl: env.NEXT_PUBLIC_API_BASE_URL ?? '',
+  }
+  if (env.NEXT_PUBLIC_API_TIMEOUT_MS) {
+    const ms = Number(env.NEXT_PUBLIC_API_TIMEOUT_MS)
+    if (Number.isFinite(ms)) config.requestTimeoutMs = ms
+  }
+  return config
+}
 
-  return createServices({
-    provider: 'selfhosted',
-    config: selfhostedConfigFromEnv(env),
-    registry,
-  })
+function build(): ServiceProvider {
+  return createSpringServices(buildConfig(publicEnv()))
 }
 
 /**
@@ -103,8 +63,8 @@ export function getClientServices(): ServiceProvider {
 }
 
 /**
- * Server: a **fresh instance per request**. A module-level singleton would let
- * one operator's bearer token leak into another operator's render.
+ * Server: a **fresh instance per request**. A module-level singleton on the
+ * server would let one user's access token leak into another user's render.
  */
 export function createServerServices(): ServiceProvider {
   return build()

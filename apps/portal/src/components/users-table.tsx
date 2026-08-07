@@ -2,6 +2,7 @@
 
 import { useDebouncedValue } from '@aikitr/hooks'
 import { useUsers } from '@aikitr/hooks/query'
+import type { UserProfile } from '@aikitr/types'
 import {
   Avatar,
   AvatarFallback,
@@ -16,8 +17,6 @@ import type { CellContext, ColumnDef, PaginationState } from '@tanstack/react-ta
 import { useTranslations } from 'next-intl'
 import * as React from 'react'
 
-import type { PortalUser } from '~/lib/services'
-
 /**
  * Closures the cells need but cannot capture at module scope. Cells are hoisted
  * out of the component body (so ESLint's no-unstable-nested-components stays
@@ -27,7 +26,7 @@ interface PortalUsersMeta {
   t: ReturnType<typeof useTranslations>
 }
 
-function PortalUserCell({ row }: CellContext<PortalUser, unknown>) {
+function PortalUserCell({ row }: CellContext<UserProfile, unknown>) {
   const user = row.original
   return (
     <div className="flex items-center gap-3">
@@ -43,20 +42,18 @@ function PortalUserCell({ row }: CellContext<PortalUser, unknown>) {
   )
 }
 
-function PortalStatusCell({ row }: CellContext<PortalUser, unknown>) {
+function PortalStatusCell({ row }: CellContext<UserProfile, unknown>) {
   const status = row.original.status
   return (
     <Badge
-      variant={
-        status === 'active' ? 'success' : status === 'suspended' ? 'destructive' : 'outline'
-      }
+      variant={status === 'active' ? 'success' : status === 'suspended' ? 'destructive' : 'outline'}
     >
       {status}
     </Badge>
   )
 }
 
-function PortalVerifiedCell({ row, table }: CellContext<PortalUser, unknown>) {
+function PortalVerifiedCell({ row, table }: CellContext<UserProfile, unknown>) {
   const meta = table.options.meta as PortalUsersMeta
   return meta.t(row.original.emailVerified ? 'yes' : 'no')
 }
@@ -64,16 +61,15 @@ function PortalVerifiedCell({ row, table }: CellContext<PortalUser, unknown>) {
 /**
  * A feature component with zero backend *plumbing* knowledge.
  *
- * `useUsers` → `services.user.list()` → the provider this app is pinned to.
- * Search and pagination are pushed to the server through the query object, so
- * the component neither builds a Supabase `range()` nor a Spring `Pageable`.
+ * `useUsers` → `services.user.list()` → the injected provider. Search and
+ * pagination are pushed to the server through the query object, so the
+ * component neither builds a Spring `Pageable` nor assumes a client-side
+ * dataset.
  *
- * What it does know is the shape of a row: `PortalUser`, which resolves from
- * this app's `AppUserRegistry` augmentation to Supabase's `UserProfile`. That
- * is deliberate. A UI has to render concrete fields, and pretending the row is
- * a lowest-common-denominator `User` would both hide the profile fields this
- * app is entitled to (`bio`, `jobTitle`, …) and let a future backend swap pass
- * type-check while silently breaking every cell.
+ * What it does know is the shape of a row: the domain `UserProfile`. A UI has
+ * to render concrete fields, and the adapter guarantees these exist — it maps
+ * the gateway's `UserDTO` into this shape before anything above it sees a
+ * response.
  */
 export function UsersTable() {
   const t = useTranslations('users')
@@ -96,7 +92,7 @@ export function UsersTable() {
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
   })
 
-  const columns = React.useMemo<Array<ColumnDef<PortalUser>>>(
+  const columns = React.useMemo<Array<ColumnDef<UserProfile>>>(
     () => [
       {
         id: 'user',
@@ -114,7 +110,7 @@ export function UsersTable() {
         cell: PortalVerifiedCell,
       },
     ],
-    [t],
+    [t]
   )
 
   const meta: PortalUsersMeta = { t }

@@ -2,17 +2,9 @@
 
 import { Authorized, RequirePermission } from '@aikitr/auth'
 import { useDebouncedValue, useDeleteUser, useUsers } from '@aikitr/hooks'
-import { ServiceError } from '@aikitr/services-core'
-import type { UserStatus } from '@aikitr/types'
-import {
-  Badge,
-  Button,
-  ConfirmDialog,
-  DataTable,
-  ErrorState,
-  Input,
-  PageHeader,
-} from '@aikitr/ui'
+import { ServiceError } from '@aikitr/errors'
+import type { UserProfile, UserStatus } from '@aikitr/types'
+import { Badge, Button, ConfirmDialog, DataTable, ErrorState, Input, PageHeader } from '@aikitr/ui'
 import type {
   CellContext,
   ColumnDef,
@@ -23,8 +15,6 @@ import type {
 import { Trash2, UserPlus } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import * as React from 'react'
-
-import type { AdminUser } from '~/lib/services'
 
 import { CreateUserDialog } from './create-user-dialog'
 
@@ -61,13 +51,13 @@ function isKnownStatus(raw: string): raw is UserStatus {
 interface UsersAdminMeta {
   t: ReturnType<typeof useTranslations>
   format: ReturnType<typeof useFormatter>
-  onDeleteUser: (user: AdminUser) => void
+  onDeleteUser: (user: UserProfile) => void
   search: string
   onSearchChange: (value: string) => void
   searchPlaceholder: string
 }
 
-function UsersNameCell({ row }: CellContext<AdminUser, unknown>) {
+function UsersNameCell({ row }: CellContext<UserProfile, unknown>) {
   const user = row.original
   return (
     <div className="min-w-0">
@@ -77,7 +67,7 @@ function UsersNameCell({ row }: CellContext<AdminUser, unknown>) {
   )
 }
 
-function UsersStatusCell({ row, table }: CellContext<AdminUser, unknown>) {
+function UsersStatusCell({ row, table }: CellContext<UserProfile, unknown>) {
   const meta = table.options.meta as UsersAdminMeta
   const status = row.original.status
   // Unknown statuses are shown verbatim in a neutral badge rather than
@@ -90,7 +80,7 @@ function UsersStatusCell({ row, table }: CellContext<AdminUser, unknown>) {
   )
 }
 
-function UsersCreatedCell({ row, table }: CellContext<AdminUser, unknown>) {
+function UsersCreatedCell({ row, table }: CellContext<UserProfile, unknown>) {
   const meta = table.options.meta as UsersAdminMeta
   return (
     <span className="text-sm text-muted-foreground">
@@ -99,7 +89,7 @@ function UsersCreatedCell({ row, table }: CellContext<AdminUser, unknown>) {
   )
 }
 
-function UsersActionsCell({ row, table }: CellContext<AdminUser, unknown>) {
+function UsersActionsCell({ row, table }: CellContext<UserProfile, unknown>) {
   const meta = table.options.meta as UsersAdminMeta
   // Disabled rather than hidden: the operator should know the action
   // exists and that their role is what is blocking it.
@@ -120,7 +110,7 @@ function UsersActionsCell({ row, table }: CellContext<AdminUser, unknown>) {
   )
 }
 
-function UsersToolbar(table: TanStackTable<AdminUser>) {
+function UsersToolbar(table: TanStackTable<UserProfile>) {
   const meta = table.options.meta as UsersAdminMeta
   return (
     <Input
@@ -137,17 +127,16 @@ function UsersToolbar(table: TanStackTable<AdminUser>) {
  * The back-office user list.
  *
  * Compare with `apps/portal/src/components/users-table.tsx`: same hook, same
- * `DataTable`, same pagination wiring — but this one talks to Spring Boot and
- * the portal talks to Supabase. Neither file knows.
+ * `DataTable`, same pagination wiring, different permissions. Neither file
+ * knows a URL, a header or a status code.
  *
  * Server-side pagination and sorting: the table is a pure renderer and the
  * query hook owns the fetch, which is the only arrangement that survives a
  * table with a million rows.
  *
- * The row type is `AdminUser` (= the selfhosted `UserDTO`), resolved from this
- * app's `AppUserRegistry` augmentation in `~/lib/services`. `useUsers()` is the
- * same shared hook the portal calls, but here it is typed as the shape Spring
- * Boot actually returns — no lowest-common-denominator `User`, no cast.
+ * The row type is the domain `UserProfile`. The adapter already mapped the
+ * gateway's `UserDTO` into it, so there is no cast here and no wire field name
+ * anywhere in the JSX.
  */
 export function UsersAdmin() {
   const t = useTranslations('users')
@@ -155,14 +144,12 @@ export function UsersAdmin() {
 
   const [search, setSearch] = React.useState('')
   const debouncedSearch = useDebouncedValue(search, 300)
-  const [sorting, setSorting] = React.useState<SortingState>([
-    { id: 'createdAt', desc: true },
-  ])
+  const [sorting, setSorting] = React.useState<SortingState>([{ id: 'createdAt', desc: true }])
   const [pagination, setPagination] = React.useState<PaginationState>({
     pageIndex: 0,
     pageSize: 10,
   })
-  const [pendingDelete, setPendingDelete] = React.useState<AdminUser | null>(null)
+  const [pendingDelete, setPendingDelete] = React.useState<UserProfile | null>(null)
 
   // Any change to the filters must reset to page 1, otherwise a narrower search
   // lands the operator on an empty page 7 and looks like a bug.
@@ -182,7 +169,7 @@ export function UsersAdmin() {
 
   const deleteUser = useDeleteUser()
 
-  const columns = React.useMemo<Array<ColumnDef<AdminUser, unknown>>>(
+  const columns = React.useMemo<Array<ColumnDef<UserProfile, unknown>>>(
     () => [
       {
         id: 'displayName',
@@ -210,7 +197,7 @@ export function UsersAdmin() {
         cell: UsersActionsCell,
       },
     ],
-    [t],
+    [t]
   )
 
   const meta: UsersAdminMeta = {
@@ -248,7 +235,7 @@ export function UsersAdmin() {
         }
       />
 
-      <DataTable<AdminUser, unknown>
+      <DataTable<UserProfile, unknown>
         columns={columns}
         data={query.data?.items ?? []}
         isLoading={query.isPending}

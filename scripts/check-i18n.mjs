@@ -28,9 +28,16 @@ const APPS_DIR = join(ROOT, 'apps')
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx'])
 const IGNORED_DIRS = new Set(['node_modules', '.next', 'dist', '.turbo', 'e2e'])
 
-/** `const t = useTranslations('ns')` / `const t = await getTranslations('ns')` */
+/**
+ * `const t = useTranslations('ns')` / `const t = await getTranslations('ns')`.
+ *
+ * The namespace argument is optional: `useTranslations()` binds the *root* of
+ * the catalogue, and components that do so write fully-qualified keys like
+ * `t('shell.signIn')`. Treating that form as unparseable made the scanner skip
+ * the file wholesale and then report every one of its keys as unreferenced.
+ */
 const HOOK_RE =
-  /(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations)\(\s*(['"])([^'"]*)\2\s*\)/g
+  /(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:await\s+)?(?:useTranslations|getTranslations)\(\s*(?:(['"])([^'"]*)\2\s*)?\)/g
 
 function walk(dir, out = []) {
   let entries
@@ -49,11 +56,117 @@ function walk(dir, out = []) {
   return out
 }
 
+/**
+ * Blank out comments before the key regexes run.
+ *
+ * Without this the scanner reads documentation as code: a docblock explaining
+ * that "`t('status.<unknown>')` used to throw" registers `status.<unknown>` as
+ * a required key, and the guard fails the build over prose.
+ *
+ * Comments are replaced with spaces rather than removed so that every offset —
+ * and therefore every line number we might report — stays put. Strings and
+ * template literals are copied verbatim, since a `//` inside them is data, not
+ * a comment. Regex literals are tracked too, otherwise a pattern such as
+ * `/['"]/` would open a phantom string and swallow the rest of the file.
+ *
+ * @param {string} source
+ * @returns {string}
+ */
+function stripComments(source) {
+  /** Chars after which a `/` begins a regex literal rather than a division. */
+  const REGEX_ALLOWED_BEFORE = new Set('(,=:[!&|?{};+-*%~^<>\n\r\t ')
+  const KEYWORDS_BEFORE_REGEX =
+    /\b(?:return|typeof|instanceof|in|of|new|delete|void|case|do|else|yield|await)$/
+
+  let out = ''
+  let i = 0
+
+  const startsRegex = () => {
+    const before = out.replace(/\s+$/, '')
+    if (before === '') return true
+    const last = before[before.length - 1]
+    if (REGEX_ALLOWED_BEFORE.has(last)) return true
+    return KEYWORDS_BEFORE_REGEX.test(before)
+  }
+
+  while (i < source.length) {
+    const ch = source[i]
+    const next = source[i + 1]
+
+    if (ch === '/' && next === '/') {
+      while (i < source.length && source[i] !== '\n') {
+        out += ' '
+        i += 1
+      }
+      continue
+    }
+
+    if (ch === '/' && next === '*') {
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) {
+        // Keep newlines so line-based tooling downstream still lines up.
+        out += source[i] === '\n' ? '\n' : ' '
+        i += 1
+      }
+      out += '  '
+      i += 2
+      continue
+    }
+
+    if (ch === "'" || ch === '"' || ch === '`') {
+      out += ch
+      i += 1
+      while (i < source.length) {
+        const c = source[i]
+        out += c
+        i += 1
+        if (c === '\\') {
+          if (i < source.length) {
+            out += source[i]
+            i += 1
+          }
+          continue
+        }
+        if (c === ch) break
+      }
+      continue
+    }
+
+    if (ch === '/' && startsRegex()) {
+      out += ch
+      i += 1
+      let inClass = false
+      while (i < source.length) {
+        const c = source[i]
+        out += c
+        i += 1
+        if (c === '\\') {
+          if (i < source.length) {
+            out += source[i]
+            i += 1
+          }
+          continue
+        }
+        if (c === '[') inClass = true
+        else if (c === ']') inClass = false
+        else if (c === '/' && !inClass) break
+        else if (c === '\n') break // unterminated — bail rather than eat the file
+      }
+      continue
+    }
+
+    out += ch
+    i += 1
+  }
+
+  return out
+}
+
 /** Flatten a catalogue into dot-paths pointing at leaf strings. */
 function flatten(value, prefix = '', out = new Set()) {
   for (const [key, child] of Object.entries(value)) {
     const path = prefix ? `${prefix}.${key}` : key
-    if (child !== null && typeof child === 'object' && !Array.isArray(child)) flatten(child, path, out)
+    if (child !== null && typeof child === 'object' && !Array.isArray(child))
+      flatten(child, path, out)
     else out.add(path)
   }
   return out
@@ -66,23 +179,43 @@ function collectUsage(files) {
   const dynamic = []
 
   for (const file of files) {
-    const source = readFileSync(file, 'utf8')
+    const source = stripComments(readFileSync(file, 'utf8'))
 
     /** @type {Map<string, string>} */
     const scopes = new Map()
-    for (const match of source.matchAll(HOOK_RE)) scopes.set(match[1], match[3])
+    // `match[3]` is undefined for the root-namespace form; '' is the prefix.
+    for (const match of source.matchAll(HOOK_RE)) scopes.set(match[1], match[3] ?? '')
     if (scopes.size === 0) continue
 
     for (const [variable, namespace] of scopes) {
       const prefix = namespace ? `${namespace}.` : ''
 
       // t('key') and t.rich('key') — the statically resolvable shape.
-      const staticRe = new RegExp(`\\b${variable}(?:\\.rich|\\.markup|\\.raw)?\\(\\s*(['"])([^'"]+)\\1`, 'g')
+      const staticRe = new RegExp(
+        `\\b${variable}(?:\\.rich|\\.markup|\\.raw)?\\(\\s*(['"])([^'"]+)\\1`,
+        'g'
+      )
       for (const match of source.matchAll(staticRe)) used.add(prefix + match[2])
+
+      // t(cond ? 'yes' : 'no') — both arms are static, so both are required.
+      // Deliberately narrow: a general "collect every literal in the argument
+      // list" sweep would also harvest interpolation values out of
+      // `t('greeting', { name: 'Bob' })` and fail the build on a missing `Bob`.
+      const ternaryRe = new RegExp(
+        `\\b${variable}(?:\\.rich|\\.markup|\\.raw)?\\(\\s*[^,()'"\`]*?\\?\\s*(['"])([^'"]+)\\1\\s*:\\s*(['"])([^'"]+)\\3\\s*\\)`,
+        'g'
+      )
+      for (const match of source.matchAll(ternaryRe)) {
+        used.add(prefix + match[2])
+        used.add(prefix + match[4])
+      }
 
       // t(`literal.${expr}`) — record the resolvable prefix so drift detection
       // does not flag the whole family, and surface it for human review.
-      const templateRe = new RegExp(`\\b${variable}(?:\\.rich|\\.markup|\\.raw)?\\(\\s*\`([^\`]*)\``, 'g')
+      const templateRe = new RegExp(
+        `\\b${variable}(?:\\.rich|\\.markup|\\.raw)?\\(\\s*\`([^\`]*)\``,
+        'g'
+      )
       for (const match of source.matchAll(templateRe)) {
         dynamic.push({
           file: relative(ROOT, file),
@@ -99,7 +232,7 @@ function collectUsage(files) {
       // guard would cry wolf on every capability label.
       const identifierRe = new RegExp(
         `\\b${variable}(?:\\.rich|\\.markup|\\.raw)?\\(\\s*([A-Za-z_$][\\w$.]*)\\s*[,)]`,
-        'g',
+        'g'
       )
       for (const match of source.matchAll(identifierRe)) {
         dynamic.push({
@@ -156,7 +289,9 @@ function checkApp(appDir) {
   for (const [locale, keys] of catalogues) {
     const missing = staticKeys.filter((key) => !keys.has(key)).sort()
     if (missing.length > 0) {
-      errors.push(`${locale}: ${missing.length} key(s) used in source but absent from the catalogue`)
+      errors.push(
+        `${locale}: ${missing.length} key(s) used in source but absent from the catalogue`
+      )
       for (const key of missing) errors.push(`    · ${key}`)
     }
   }
@@ -188,7 +323,9 @@ function checkApp(appDir) {
     .filter((key) => !dynamicPrefixes.some((prefix) => key.startsWith(prefix)))
     .sort()
   if (unused.length > 0) {
-    warnings.push(`${unused.length} catalogue key(s) with no static reference: ${unused.join(', ')}`)
+    warnings.push(
+      `${unused.length} catalogue key(s) with no static reference: ${unused.join(', ')}`
+    )
   }
 
   return { appName, skipped: false, errors, warnings, dynamic, localeCount: locales.length }

@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test'
 
 /**
- * The template's headline claim, asserted end to end: the UI reports which
- * provider is active and feature-detects its capabilities, rather than
- * hard-coding a backend name anywhere.
+ * The template's headline claim, asserted end to end: the UI feature-detects
+ * what the deployment supports instead of hard-coding a feature list.
+ *
+ * `services.name` is the constant `spring` — there is exactly one adapter.
  */
 test.describe('provider awareness', () => {
   test('reports the active provider from the composition root', async ({ page }) => {
@@ -11,16 +12,15 @@ test.describe('provider awareness', () => {
 
     await expect(page.getByRole('heading', { name: 'One frontend. Any backend.' })).toBeVisible()
 
-    // `NEXT_PUBLIC_SERVICE_PROVIDER=mock` is set by the webServer config, so
-    // this badge proves the env → factory → UI path is wired end to end.
-    await expect(page.getByText('mock', { exact: true })).toBeVisible()
+    // The badge proves the composition root → context → UI path is wired end to end.
+    await expect(page.getByText('spring', { exact: true })).toBeVisible()
   })
 
   test('renders capability badges rather than a hard-coded feature list', async ({ page }) => {
     await page.goto('/')
 
-    // The mock provider declares realtime + uploads; the badges are driven by
-    // `services.capabilities`, so swapping providers changes them for free.
+    // The Spring adapter declares realtime + uploads; the badges are driven by
+    // `services.capabilities`, so switching a module off is reflected for free.
     await expect(page.getByText('Realtime')).toBeVisible()
     await expect(page.getByText('File upload')).toBeVisible()
     await expect(page.getByText('Row-level security')).toBeVisible()

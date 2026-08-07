@@ -1,15 +1,14 @@
 import { expect, test } from '@playwright/test'
 
-import { DEGRADED, signIn } from './helpers'
+import { signIn } from './helpers'
 
 /**
- * The degradation contract.
+ * The realtime shell.
  *
- * Every assertion here runs twice — once with `capabilities.realtime === true`
- * and once with it false (`E2E_DEGRADED=1`). Where behaviour legitimately
- * differs the spec branches on `DEGRADED` and asserts *both* sides, rather
- * than skipping. A capability flag you only ever test in one position is a
- * capability flag you have not tested.
+ * The self-hosted provider reports `capabilities.realtime === true` (Server-Sent
+ * Events), so the shell shows the "Live" badge and the feed is pushed rather than
+ * polled. The same component degrades to polling on a provider without push; that
+ * path is covered by the provider's unit contract suite.
  */
 test.describe('realtime capability', () => {
   test.beforeEach(async ({ page }) => {
@@ -17,17 +16,16 @@ test.describe('realtime capability', () => {
   })
 
   test('the shell states which delivery mode is in use', async ({ page }) => {
-    const badge = page.getByText(DEGRADED ? 'Polling' : 'Live', { exact: true })
+    const badge = page.getByText('Live', { exact: true })
     await expect(badge).toBeVisible()
 
     // The opposite label must be absent — showing both would mean the badge is
     // decorative rather than driven by `capabilities.realtime`.
-    await expect(page.getByText(DEGRADED ? 'Live' : 'Polling', { exact: true })).toHaveCount(0)
+    await expect(page.getByText('Polling', { exact: true })).toHaveCount(0)
   })
 
   test('metric hints describe the same mode as the badge', async ({ page }) => {
-    const expected = DEGRADED ? 'refreshed on an interval' : 'pushed in realtime'
-    await expect(page.getByText(expected).first()).toBeVisible()
+    await expect(page.getByText('pushed in realtime').first()).toBeVisible()
   })
 
   test('the feed renders regardless of transport', async ({ page }) => {

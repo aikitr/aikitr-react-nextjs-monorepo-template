@@ -68,7 +68,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   'flex items-center gap-2 rounded-md px-3 py-2 text-sm transition-colors',
                   active
                     ? 'bg-accent font-medium text-accent-foreground'
-                    : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground',
+                    : 'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
                 )}
               >
                 <Icon className="size-4" aria-hidden="true" />
@@ -88,9 +88,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <Avatar className="size-7">
                     <AvatarFallback>{initialsFrom(user.displayName ?? user.email)}</AvatarFallback>
                   </Avatar>
-                  <span className="hidden text-sm sm:inline">
-                    {user.displayName ?? user.email}
-                  </span>
+                  <span className="hidden text-sm sm:inline">{user.displayName ?? user.email}</span>
                   {role ? (
                     <Badge variant="secondary" className="hidden text-[10px] sm:inline-flex">
                       {role}

@@ -1,5 +1,5 @@
 import type { ISODateString, Nullable, UUID } from './common'
-import type { User } from './user'
+import type { UserProfile } from './user'
 
 export const OAUTH_PROVIDERS = ['github', 'google', 'wechat', 'gitlab', 'azure', 'apple'] as const
 export type OAuthProviderId = (typeof OAUTH_PROVIDERS)[number]
@@ -16,13 +16,12 @@ export interface AuthTokens {
 /**
  * A signed-in session.
  *
- * `TUser` is the backend-native user shape. It defaults to the shared `User`
- * so existing code keeps working, but a provider is free to surface its own
- * user type (Spring `UserDTO`, Firebase `FirebaseUser`, …) — the app, which
- * pins exactly one backend, then consumes that native shape directly.
+ * `user` is the domain `UserProfile`, never a wire DTO. The Spring adapter
+ * maps at the boundary (`mapUserDTO`), so nothing above it has to know the
+ * backend sends `attributes` where the domain says `metadata`.
  */
-export interface Session<TUser = User> {
-  user: TUser
+export interface Session {
+  user: UserProfile
   tokens: AuthTokens
   /** Tenant context this session is scoped to, if the platform is multi-tenant. */
   tenantId: Nullable<UUID>
@@ -60,23 +59,16 @@ export interface UpdatePasswordInput {
 
 export type AuthStatus = 'loading' | 'authenticated' | 'unauthenticated'
 
-export interface AuthState<TUser = User> {
+export interface AuthState {
   status: AuthStatus
-  session: Nullable<Session<TUser>>
-  user: Nullable<TUser>
+  session: Nullable<Session>
+  user: Nullable<UserProfile>
 }
 
 export type AuthChangeEvent =
-  | 'SIGNED_IN'
-  | 'SIGNED_OUT'
-  | 'TOKEN_REFRESHED'
-  | 'USER_UPDATED'
-  | 'SESSION_EXPIRED'
+  'SIGNED_IN' | 'SIGNED_OUT' | 'TOKEN_REFRESHED' | 'USER_UPDATED' | 'SESSION_EXPIRED'
 
-export type AuthStateListener<TUser = User> = (
-  event: AuthChangeEvent,
-  session: Nullable<Session<TUser>>
-) => void
+export type AuthStateListener = (event: AuthChangeEvent, session: Nullable<Session>) => void
 
 /** Unsubscribe handle returned by subscription APIs. */
 export type Unsubscribe = () => void

@@ -33,6 +33,7 @@
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "prettier": "catalog:",
+    "prettier-plugin-tailwindcss": "^0.8.1",
     "rimraf": "catalog:",
     "turbo": "catalog:",
     "typescript": "catalog:",

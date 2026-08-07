@@ -14,11 +14,7 @@ export const metadata: Metadata = { title: 'Profile' }
  * redirect lands on the localized login route. `redirect()` throws
  * `NEXT_REDIRECT`, which Next sends to the login page rather than `error.tsx`.
  */
-export default async function ProfilePage({
-  params,
-}: {
-  params: Promise<{ locale: string }>
-}) {
+export default async function ProfilePage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
 
   const services = createServerServices()

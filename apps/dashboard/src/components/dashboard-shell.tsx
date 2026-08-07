@@ -2,13 +2,7 @@
 
 import { useAuth } from '@aikitr/auth'
 import { useUnreadNotificationCount } from '@aikitr/hooks'
-import {
-  Avatar,
-  AvatarFallback,
-  Badge,
-  Button,
-  initialsFrom,
-} from '@aikitr/ui'
+import { Avatar, AvatarFallback, Badge, Button, initialsFrom } from '@aikitr/ui'
 import { Bell } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'

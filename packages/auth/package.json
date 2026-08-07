@@ -15,7 +15,7 @@
     "clean": "rimraf .turbo node_modules coverage"
   },
   "dependencies": {
-    "@aikitr/services": "workspace:*",
+    "@aikitr/api-client": "workspace:*",
     "@aikitr/types": "workspace:*",
     "@aikitr/utils": "workspace:*",
     "@tanstack/react-query": "catalog:"

@@ -1,8 +1,9 @@
 /**
  * @aikitr/ui — the design system.
  *
- * Layer 6: may depend on types/utils and `@aikitr/errors` (the shared error
- * vocabulary), never on `@aikitr/services-core` or a concrete provider package.
+ * Layer 3: may depend on `@aikitr/types`, `@aikitr/utils` and `@aikitr/errors`
+ * (the shared error vocabulary), never on `@aikitr/api-client` — a design
+ * system that imports a transport is a design system you cannot reuse.
  * See `scripts/check-boundaries.mjs`.
  *
  * Import `@aikitr/ui/styles.css` once per app to pull in Tailwind and the

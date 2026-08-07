@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useAuth } from '@aikitr/auth'
-import { isServiceError } from '@aikitr/services-core'
+import { isServiceError } from '@aikitr/errors'
 import {
   applyFieldViolations,
   Button,
@@ -36,10 +36,9 @@ type LoginValues = z.infer<typeof schema>
 /**
  * Sign-in for operators.
  *
- * `useAuth().login` resolves to Supabase's `signInWithPassword`, a POST to
- * `/auth/login` on Spring, or the in-memory mock — identical call site, and an
- * identical `ServiceError` on failure. That is the whole reason this form does
- * not import anything backend-shaped.
+ * `useAuth().login` resolves to the self-hosted provider's POST to `/auth/login`
+ * — identical call site, and an identical `ServiceError` on failure. That is the
+ * whole reason this form does not import anything backend-shaped.
  */
 export function AdminLoginForm() {
   const t = useTranslations('login')

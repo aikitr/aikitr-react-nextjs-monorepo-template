@@ -1,18 +1,10 @@
 import { expect, type Page } from '@playwright/test'
 
-/** Seeded account from `packages/services/services-mock/src/store.ts`. */
+/** Seeded account on the self-hosted backend. Keep it in sync with your gateway's seed data. */
 export const DEMO = {
   email: 'demo@aikitr.dev',
   password: 'demo-password',
 } as const
-
-/**
- * True when this run was started with `E2E_DEGRADED=1`.
- *
- * Specs use it to assert the *opposite* branch rather than to skip themselves.
- * A test that opts out under degradation is exactly the test you needed.
- */
-export const DEGRADED = process.env['E2E_DEGRADED'] === '1'
 
 /** Sign in through the real form. No cookie injection, no API shortcuts. */
 export async function signIn(page: Page, credentials = DEMO): Promise<void> {

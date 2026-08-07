@@ -1,7 +1,4 @@
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
   Badge,
   Card,
   CardContent,
@@ -24,16 +21,14 @@ export const metadata: Metadata = { title: 'Overview' }
  * Reads `services.capabilities` during the render, so the page ships already
  * knowing what the backend can do — no loading state, no client round-trip.
  *
- * The interesting part is what this page proves: run it against `selfhosted`
- * and `realtime` is false; flip `NEXT_PUBLIC_SERVICE_PROVIDER` to `mock` and it
- * turns true. Nothing else in the app changes.
+ * The interesting part is what this page proves: `name` and `capabilities` come
+ * straight from the pinned self-hosted backend, resolved through the app's
+ * composition root. Nothing else in the app names a backend.
  */
 export default async function OverviewPage() {
   const t = await getTranslations('overview')
   const services = createServerServices()
   const { name, capabilities } = services
-
-  const degraded = !capabilities.realtime
 
   return (
     <>
@@ -41,18 +36,11 @@ export default async function OverviewPage() {
         title={t('title')}
         description={t('subtitle')}
         actions={
-          <Badge variant={name === 'mock' ? 'warning' : 'success'} className="uppercase">
+          <Badge variant="success" className="uppercase">
             {name}
           </Badge>
         }
       />
-
-      {degraded ? (
-        <Alert variant="warning">
-          <AlertTitle>{t('degraded.title')}</AlertTitle>
-          <AlertDescription>{t('degraded.description')}</AlertDescription>
-        </Alert>
-      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>

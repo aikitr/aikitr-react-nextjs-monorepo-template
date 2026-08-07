@@ -1,20 +1,20 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { ServicesProvider } from '@aikitr/services/react'
-import type { Services } from '@aikitr/services'
+import type { ServiceProvider } from '@aikitr/api-client'
 import type {
   AuthChangeEvent,
   AuthStateListener,
   Session,
-  User,
   Unsubscribe,
+  UserProfile,
 } from '@aikitr/types'
 
 import { AuthProvider, useAuth, type AuthProviderProps } from '../auth-context'
 import { RequirePermission } from '../guards'
+import { ServicesProvider } from '../services-context'
 
-function makeUser(role: string): User {
+function makeUser(role: string): UserProfile {
   return {
     id: '11111111-1111-4111-8111-111111111111',
     createdAt: '2024-01-01T00:00:00.000Z',
@@ -29,6 +29,10 @@ function makeUser(role: string): User {
     lastSignInAt: null,
     locale: 'en-US',
     metadata: { role },
+    bio: null,
+    jobTitle: null,
+    company: null,
+    timezone: null,
   }
 }
 
@@ -46,12 +50,13 @@ function makeSession(role: string): Session {
 }
 
 /**
- * A hand-rolled double rather than the mock provider package.
+ * A hand-rolled double rather than a live Spring gateway.
  *
  * The unit under test is the context's state machine, so the fake stays
- * minimal and the assertions stay about React, not about a fixture backend.
+ * minimal and the assertions stay about React, not about wire behaviour —
+ * that is covered by the contract suite in `@aikitr/api-client/spring`.
  */
-function makeServices(overrides: Partial<Services['auth']> = {}) {
+function makeServices(overrides: Partial<ServiceProvider['auth']> = {}) {
   const listeners = new Set<AuthStateListener>()
 
   const auth = {
@@ -66,7 +71,7 @@ function makeServices(overrides: Partial<Services['auth']> = {}) {
     ...overrides,
   }
 
-  const services = { name: 'mock', capabilities: {}, auth } as unknown as Services
+  const services = { name: 'spring', capabilities: {}, auth } as unknown as ServiceProvider
 
   return {
     services,
@@ -89,7 +94,10 @@ function Probe() {
   )
 }
 
-function renderAuth(services: Services, props: Omit<Partial<AuthProviderProps>, 'children'> = {}) {
+function renderAuth(
+  services: ServiceProvider,
+  props: Omit<Partial<AuthProviderProps>, 'children'> = {}
+) {
   return render(
     <ServicesProvider services={services}>
       <AuthProvider {...props}>

@@ -2,7 +2,6 @@ packages:
   - 'apps/*'
   - 'packages/*'
   - 'packages/config/*'
-  - 'packages/services/*'
 
 # pnpm 10+ reads these from the workspace file, not from package.json.
 # React 19 is still ahead of some libraries' declared peer ranges; this stops

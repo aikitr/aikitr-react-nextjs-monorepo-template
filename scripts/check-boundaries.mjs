@@ -1,12 +1,20 @@
 #!/usr/bin/env node
 /**
- * Architecture boundary guard.
+ * Architecture boundary guard (flattened, single-backend edition).
  *
- * The whole point of this monorepo is that business code (apps/*, packages/ui,
- * packages/hooks) must never know which backend is behind `services`.
- * ESLint enforces this at the source level; this script enforces it at the
- * *dependency graph* level, so nobody can sneak a backend SDK into an app's
- * package.json and bypass the adapter layer.
+ * The monorepo has exactly one backend: Spring Cloud, reached through the
+ * `@aikitr/api-client/spring` subpath. Business code (apps/*, packages/ui,
+ * packages/hooks) must never name that subpath — only the app composition root
+ * (`src/lib/services.ts`) may wire it. ESLint enforces this at the source
+ * level; this script enforces it at the *dependency graph* level, so nobody
+ * can sneak a backend SDK into an app's package.json and bypass the adapter
+ * layer.
+ *
+ * Compared with the old multi-backend version this drops the `aikitr.serviceProviders`
+ * declaration (there is only one backend, so nothing to choose) and the
+ * `services-core` / `services-selfhosted` / `services` layers — `@aikitr/api-client`
+ * is the sole transport-allowed package, and its `/spring` subpath is the only
+ * place a concrete provider may be named.
  *
  * Run: pnpm boundaries
  */
@@ -16,21 +24,10 @@ import { join, resolve, relative } from 'node:path'
 const ROOT = resolve(import.meta.dirname, '..')
 
 /** Packages that are allowed to talk to a concrete backend SDK. */
-const PROVIDER_PACKAGES = [
-  '@aikitr/services-supabase',
-  '@aikitr/services-selfhosted',
-  '@aikitr/services-firebase',
-  '@aikitr/services-mock',
-  '@aikitr/api-client',
-  '@aikitr/database',
-]
+const PROVIDER_PACKAGES = ['@aikitr/api-client']
 
 /** Backend SDKs / transport libraries that business code must not depend on. */
 const FORBIDDEN_DEPENDENCIES = [
-  '@supabase/supabase-js',
-  '@supabase/ssr',
-  'firebase',
-  'firebase-admin',
   'axios',
   'ofetch',
   'graphql',
@@ -40,42 +37,34 @@ const FORBIDDEN_DEPENDENCIES = [
   'drizzle-orm',
 ]
 
-/** Layer rules: a package may only depend on packages from lower layers. */
+/**
+ * Layer rules: a package may only depend on packages from lower layers.
+ * Derived from the real dependency graph (no false positives):
+ *   types(0) ← utils(1), errors(1) ← api-client(2) ← auth(3), ui(3) ← hooks(4)
+ * Apps are intentionally absent — they depend on every package and are gated
+ * by the composition-root rule below instead of the layer rule.
+ */
 const LAYERS = {
   '@aikitr/types': 0,
   '@aikitr/utils': 1,
-  '@aikitr/services-core': 2,
+  '@aikitr/errors': 1,
   '@aikitr/api-client': 2,
-  '@aikitr/database': 2,
-  '@aikitr/services-supabase': 3,
-  '@aikitr/services-selfhosted': 3,
-  '@aikitr/services-firebase': 3,
-  '@aikitr/services-mock': 3,
-  '@aikitr/services': 4,
-  '@aikitr/auth': 5,
-  '@aikitr/hooks': 5,
-  '@aikitr/ui': 6,
+  '@aikitr/auth': 3,
+  '@aikitr/ui': 3,
+  '@aikitr/hooks': 4,
 }
 
-/**
- * Matches both ways to reach a concrete provider:
- *   @aikitr/services-supabase        (the package)
- *   @aikitr/services/supabase        (the factory's per-provider subpath)
- *   @aikitr/services/auto            (registers all four at once)
- */
-const PROVIDER_IMPORT_RE = /^@aikitr\/services[-/](supabase|selfhosted|firebase|mock|auto)$/
+/** The single concrete provider subpath. */
+const PROVIDER_IMPORT_RE = /^@aikitr\/api-client\/spring$/
 
-/** Files allowed to name a provider. Mirrors `compositionRootException`. */
+/** Files allowed to name a provider. Mirrors the ESLint `businessBoundariesExempt`. */
 const COMPOSITION_ROOT_RE = /\/src\/(lib\/services\.tsx?|services\.config\.ts)$/
 
 /** `import ... from 'x'`, `export ... from 'x'`, and `import('x')`. */
-const IMPORT_SPECIFIER_RE = /(?:from\s*|import\s*\(\s*)['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)/g
+const IMPORT_SPECIFIER_RE =
+  /(?:from\s*|import\s*\(\s*)['"]([^'"]+)['"]|require\(\s*['"]([^'"]+)['"]\s*\)/g
 
 const SOURCE_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs'])
-
-function providerNameFrom(specifier) {
-  return specifier.replace(/^@aikitr\/services[-/]/, '')
-}
 
 function collectSourceFiles(dir, acc = []) {
   if (!existsSync(dir)) return acc
@@ -126,56 +115,33 @@ for (const pkgPath of pkgFiles) {
       if (deps[forbidden]) {
         errors.push(
           `${rel}: "${name}" must not depend on "${forbidden}". ` +
-            `Backend SDKs belong to a provider package (packages/services/*).`
+            `Backend SDKs belong to the provider package (@aikitr/api-client/spring).`
         )
       }
     }
   }
 
-  // Rule 2 - apps may only reach a concrete provider from their composition
-  // root, and only for providers they declare up front.
+  // Rule 2 - apps may only reach the concrete provider subpath from their
+  // composition root. There is exactly one backend (Spring Cloud), so no
+  // `serviceProviders` declaration is needed.
   const isApp = rel.startsWith('apps/')
   if (isApp) {
-    const declared = pkg.aikitr?.serviceProviders ?? []
-
-    // 2c - exactly one backend per app.
-    //
-    // Two providers in one app means two user shapes, and the shared layers
-    // (`@aikitr/hooks`, `@aikitr/auth`) resolve `AppUser` to exactly one of
-    // them. The usual way this creeps in is "just add mock for local dev";
-    // point the real adapter at a local stub instead. Unit tests construct
-    // `createMockServices()` directly and never go through the registry, so
-    // they are unaffected.
-    if (declared.length === 0) {
-      errors.push(
-        `${rel}: app declares no provider. Add exactly one to "aikitr.serviceProviders" ` +
-          `and pin it with createServices({ provider: … }) in src/lib/services.ts.`
-      )
-    } else if (declared.length > 1) {
-      errors.push(
-        `${rel}: app declares ${declared.length} providers (${declared.join(', ')}). ` +
-          `An app pins exactly one backend — a second one makes the user type a union ` +
-          `that every read site has to re-narrow. For offline work, point the pinned ` +
-          `adapter at a local stub instead of swapping in another provider.`
-      )
-    }
-
-    // 2a - package.json level.
+    // 2a - package.json level: an app depends on `@aikitr/api-client` (the
+    // contract surface) but must never list the `/spring` subpath directly.
+    // The subpath is only ever imported inside src/lib/services.ts.
     for (const dep of Object.keys(deps)) {
       if (PROVIDER_IMPORT_RE.test(dep)) {
-        const provider = providerNameFrom(dep)
-        if (!declared.includes(provider)) {
-          errors.push(
-            `${rel}: app depends on "${dep}" but does not declare it in ` +
-              `"aikitr.serviceProviders". Providers may only be wired in the app composition root.`
-          )
-        }
+        errors.push(
+          `${rel}: app depends on "${dep}" directly in package.json. ` +
+            `Wire the provider inside src/lib/services.ts; only the composition ` +
+            `root may name the /spring subpath.`
+        )
       }
     }
 
     // 2b - source level. package.json alone cannot catch
-    // `import { supabaseProvider } from '@aikitr/services/supabase'`, because
-    // that subpath resolves inside @aikitr/services. So read the files.
+    // `import { createServices } from '@aikitr/api-client/spring'`, because a
+    // feature file could import the subpath too. So read the files.
     const appDir = join(pkgPath, '..')
     for (const file of collectSourceFiles(join(appDir, 'src'))) {
       const fileRel = relative(ROOT, file).replaceAll('\\', '/')
@@ -187,17 +153,8 @@ for (const pkgPath of pkgFiles) {
         if (!COMPOSITION_ROOT_RE.test(fileRel)) {
           errors.push(
             `${fileRel}: imports "${specifier}" outside the composition root. ` +
-              `Only src/lib/services.ts may name a concrete provider — everything else ` +
+              `Only src/lib/services.ts may name the concrete provider — everything else ` +
               `receives a ServiceProvider through <ServicesProvider>.`
-          )
-          continue
-        }
-
-        const provider = providerNameFrom(specifier)
-        if (!declared.includes(provider)) {
-          errors.push(
-            `${fileRel}: wires the "${provider}" provider, but "${name}" does not list it in ` +
-              `"aikitr.serviceProviders". Declare it so the swap is visible in review.`
           )
         }
       }

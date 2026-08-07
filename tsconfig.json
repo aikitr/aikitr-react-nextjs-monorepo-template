@@ -4,12 +4,7 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": [
-    "scripts/**/*.mjs",
-    "*.config.ts",
-    "*.config.mjs",
-    "types/**/*.d.ts"
-  ],
+  "include": ["scripts/**/*.mjs", "*.config.ts", "*.config.mjs", "types/**/*.d.ts"],
   "exclude": [
     "node_modules",
     "**/dist",

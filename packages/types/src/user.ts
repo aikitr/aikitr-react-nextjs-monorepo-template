@@ -6,8 +6,9 @@ export type UserStatus = (typeof USER_STATUSES)[number]
 /**
  * The canonical user of the platform.
  *
- * Every provider maps its own representation into this shape:
- * Supabase `auth.users` + `profiles`, Spring `UserDTO`, Firebase `UserRecord`.
+ * The Spring adapter maps its wire `UserDTO` into this shape at the boundary
+ * (`mapUserDTO` in `@aikitr/api-client/spring`), so no layer above the adapter
+ * ever sees the backend's field names.
  */
 export interface User extends BaseEntity {
   email: string

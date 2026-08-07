@@ -3,11 +3,6 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "aikitr": {
-    "serviceProviders": [
-      "supabase"
-    ]
-  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -19,10 +14,10 @@
     "clean": "rimraf .next .turbo node_modules"
   },
   "dependencies": {
+    "@aikitr/api-client": "workspace:*",
     "@aikitr/auth": "workspace:*",
+    "@aikitr/errors": "workspace:*",
     "@aikitr/hooks": "workspace:*",
-    "@aikitr/services": "workspace:*",
-    "@aikitr/services-core": "workspace:*",
     "@aikitr/types": "workspace:*",
     "@aikitr/ui": "workspace:*",
     "@aikitr/utils": "workspace:*",

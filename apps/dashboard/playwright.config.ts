@@ -4,22 +4,12 @@ const PORT = 3002
 const baseURL = process.env['E2E_BASE_URL'] ?? `http://127.0.0.1:${PORT}`
 
 /**
- * Dashboard runs two E2E projects against the *same* specs.
+ * E2E targets the single, pinned Spring Cloud backend.
  *
- * `realtime` uses the mock provider as-is (`capabilities.realtime === true`);
- * `degraded` sets `NEXT_PUBLIC_DISABLE_REALTIME` so the very same journeys run
- * with `capabilities.realtime === false`.
- *
- * That pairing is the whole argument of this app: if a spec passes in one
- * project and fails in the other, the UI has grown a dependency on push
- * delivery that it should not have. Feature detection is only credible if the
- * fallback path is exercised as often as the happy path.
- *
- * Playwright cannot vary `webServer` per project, so the degraded run is opt-in
- * via `E2E_DEGRADED=1` (CI runs the matrix; locally you pick one).
+ * The Spring provider reports `capabilities.realtime === true` (Server-Sent
+ * Events), so the dashboard renders the live shell. E2E therefore needs a running
+ * Spring Cloud gateway (or a WireMock / MSW stub) at `NEXT_PUBLIC_API_BASE_URL`.
  */
-const degraded = process.env['E2E_DEGRADED'] === '1'
-
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -34,12 +24,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
 
-  projects: [
-    {
-      name: degraded ? 'chromium-degraded' : 'chromium-realtime',
-      use: { ...devices['Desktop Chrome'] },
-    },
-  ],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 
   webServer: process.env['E2E_BASE_URL']
     ? undefined
@@ -49,8 +34,8 @@ export default defineConfig({
         reuseExistingServer: !process.env['CI'],
         timeout: 180_000,
         env: {
-          NEXT_PUBLIC_SERVICE_PROVIDER: 'mock',
-          ...(degraded ? { NEXT_PUBLIC_DISABLE_REALTIME: 'true' } : {}),
+          NEXT_PUBLIC_API_BASE_URL:
+            process.env['NEXT_PUBLIC_API_BASE_URL'] ?? 'http://127.0.0.1:8080',
         },
       },
 })

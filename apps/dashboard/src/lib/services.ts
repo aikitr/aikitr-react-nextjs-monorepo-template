@@ -1,55 +1,25 @@
 /**
  * ─────────────────────────────────────────────────────────────────────────────
- *  COMPOSITION ROOT — the only file in this app that names a backend.
+ *  COMPOSITION ROOT — the only file in this app allowed to import the adapter.
  * ─────────────────────────────────────────────────────────────────────────────
  *
- * Three apps, three composition roots, one shared UI — and each pins exactly
- * one backend:
+ * Everything else in `apps/dashboard` imports `@aikitr/api-client` (interfaces) or
+ * `@aikitr/auth` (`useServices()`), never `@aikitr/api-client/spring`. That is
+ * what keeps HTTP, tokens and endpoint strings out of the component tree — and
+ * it is enforced, not merely documented:
  *
- *   apps/portal     → supabase
- *   apps/admin      → selfhosted   (Spring Boot)
- *   apps/dashboard  → supabase     ← you are here
+ *   - ESLint  `businessBoundariesExempt` in `@aikitr/eslint-config/boundaries`
+ *   - Runtime `scripts/check-boundaries.mjs` (source scan)
  *
- * Nothing outside this file may import a provider. Both boundary guards
- * enforce it; `scripts/check-boundaries.mjs` also cross-checks the list below
- * against `aikitr.serviceProviders` in package.json and rejects a second
- * entry, so "just add mock for local dev" cannot happen by accident.
- *
- * ## Why pinned rather than env-selected
- *
- * A runtime choice makes the user type a union of every registered backend,
- * and every read site has to re-narrow it. Pinning resolves `AppUser` to one
- * concrete shape for the entire app. `assertPinnedProvider` turns a leftover
- * `NEXT_PUBLIC_SERVICE_PROVIDER` into a boot error instead of a no-op.
+ * Point `NEXT_PUBLIC_API_BASE_URL` at a running Spring Cloud gateway (or a
+ * WireMock / MSW stub) for local development.
  */
+import type { ServiceProvider } from '@aikitr/api-client'
 import {
-  assertPinnedProvider,
-  createServices,
+  createSpringServices,
   getBrowserServices,
-  supabaseConfigFromEnv,
-  type ServiceProvider,
-} from '@aikitr/services'
-import { supabaseProvider } from '@aikitr/services/supabase'
-import type { UserProfile } from '@aikitr/types'
-
-/**
- * Register this app's backend-native user with the shared layers.
- *
- * Resolves `AppUser` — used by `@aikitr/hooks` and `@aikitr/auth` — to
- * Supabase's `UserProfile`, for this app's `tsc` program only. Kept beside the
- * `provider: 'supabase'` literal so the two cannot drift unnoticed.
- */
-declare module '@aikitr/services-core' {
-  interface AppUserRegistry {
-    user: UserProfile
-  }
-}
-
-/** Re-exported so app code can name the type without reaching for a provider subpath. */
-export type DashboardUser = UserProfile
-
-/** The single provider compiled into this bundle. */
-const registry = [supabaseProvider]
+  type SpringProviderConfig,
+} from '@aikitr/api-client/spring'
 
 /**
  * ⚠️ Next.js inlines `process.env.NEXT_PUBLIC_*` only for *statically visible*
@@ -57,22 +27,24 @@ const registry = [supabaseProvider]
  */
 function publicEnv(): Record<string, string | undefined> {
   return {
-    NEXT_PUBLIC_SERVICE_PROVIDER: process.env.NEXT_PUBLIC_SERVICE_PROVIDER,
-    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-    NEXT_PUBLIC_DISABLE_REALTIME: process.env.NEXT_PUBLIC_DISABLE_REALTIME,
+    NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
+    NEXT_PUBLIC_API_TIMEOUT_MS: process.env.NEXT_PUBLIC_API_TIMEOUT_MS,
   }
 }
 
-function build(): ServiceProvider {
-  const env = publicEnv()
-  assertPinnedProvider('supabase', { env })
+function buildConfig(env: Record<string, string | undefined>): SpringProviderConfig {
+  const config: SpringProviderConfig = {
+    baseUrl: env.NEXT_PUBLIC_API_BASE_URL ?? '',
+  }
+  if (env.NEXT_PUBLIC_API_TIMEOUT_MS) {
+    const ms = Number(env.NEXT_PUBLIC_API_TIMEOUT_MS)
+    if (Number.isFinite(ms)) config.requestTimeoutMs = ms
+  }
+  return config
+}
 
-  return createServices({
-    provider: 'supabase',
-    config: supabaseConfigFromEnv(env),
-    registry,
-  })
+function build(): ServiceProvider {
+  return createSpringServices(buildConfig(publicEnv()))
 }
 
 /**
@@ -90,7 +62,10 @@ export function getClientServices(): ServiceProvider {
   return getBrowserServices(build)
 }
 
-/** Server: a fresh instance per request, never a module-level singleton. */
+/**
+ * Server: a **fresh instance per request**. A module-level singleton on the
+ * server would let one user's access token leak into another user's render.
+ */
 export function createServerServices(): ServiceProvider {
   return build()
 }

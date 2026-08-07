@@ -15,8 +15,8 @@
     "clean": "rimraf .turbo node_modules coverage"
   },
   "dependencies": {
-    "@aikitr/services": "workspace:*",
-    "@aikitr/services-core": "workspace:*",
+    "@aikitr/api-client": "workspace:*",
+    "@aikitr/auth": "workspace:*",
     "@aikitr/types": "workspace:*",
     "@aikitr/utils": "workspace:*"
   },

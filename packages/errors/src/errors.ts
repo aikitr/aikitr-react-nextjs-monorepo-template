@@ -1,15 +1,16 @@
 /**
  * The single error vocabulary of the platform.
  *
- * Every provider translates its native failure — a Supabase `PostgrestError`,
- * a Spring `ProblemDetail`, a Firebase `FirebaseError` — into one of these.
- * UI code therefore switches on `error.code`, never on a status number or an
- * SDK-specific error class. That is what makes providers swappable.
+ * The Spring adapter translates every native failure — an RFC 7807
+ * `ProblemDetail` body, a fetch timeout, an `AbortError`, a 5xx with no body —
+ * into one of these codes at the transport boundary. UI code therefore
+ * switches on `error.code`, never on an HTTP status or an SDK error class,
+ * which is what keeps rendering logic independent of the gateway's wire
+ * conventions.
  *
- * This module is a leaf dependency: it is imported by the service layer
- * (`@aikitr/services-core` re-exports it) AND by backend-agnostic packages such
- * as `@aikitr/ui`, so that the UI kit never has to take a dependency on the
- * service contract layer.
+ * This module is a leaf dependency: it is imported by the contract layer
+ * (`@aikitr/api-client` re-exports it) AND by presentation packages such as
+ * `@aikitr/ui`, so the UI kit never has to depend on the API client.
  */
 
 export const SERVICE_ERROR_CODES = [
@@ -93,7 +94,10 @@ export class ServiceError extends Error {
     return new ServiceError({ code: 'UNAUTHENTICATED', message, provider })
   }
 
-  static forbidden(message = 'You do not have permission to do that.', provider?: string): ServiceError {
+  static forbidden(
+    message = 'You do not have permission to do that.',
+    provider?: string
+  ): ServiceError {
     return new ServiceError({ code: 'FORBIDDEN', message, provider })
   }
 

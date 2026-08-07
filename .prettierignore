@@ -3,3 +3,7 @@ node_modules
 dist
 .turbo
 coverage
+
+# Generated / machine-owned files — never reformat these.
+pnpm-lock.yaml
+**/next-env.d.ts

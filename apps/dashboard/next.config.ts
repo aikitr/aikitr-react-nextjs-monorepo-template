@@ -9,15 +9,12 @@ const nextConfig: NextConfig = {
   transpilePackages: [
     '@aikitr/auth',
     '@aikitr/hooks',
-    '@aikitr/services',
-    '@aikitr/services-core',
-    '@aikitr/services-mock',
-    '@aikitr/services-supabase',
+    '@aikitr/api-client',
+    '@aikitr/errors',
     '@aikitr/types',
     '@aikitr/ui',
     '@aikitr/utils',
   ],
-
 }
 
 export default withNextIntl(nextConfig)
